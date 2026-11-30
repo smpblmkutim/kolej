@@ -4,7 +4,7 @@
    • API Google Apps Script & POST tidak pernah di-cache → data selalu ke server
    • Update berversi: naikkan VERSION dengan  python3 tools/bump_version.py . 1.0.2
    ========================================================================== */
-const VERSION = 'kolej-v1.5.1';          // ← NAIKKAN setiap kali file frontend berubah
+const VERSION = 'kolej-v1.5.2';          // ← NAIKKAN setiap kali file frontend berubah
 const SPA = true;                        // routing pakai #/halaman
 const OFFLINE_PAGE = 'offline.html';
 
@@ -13,17 +13,17 @@ const SHELL = [
   'index.html',
   'manifest.webmanifest',
   'offline.html',
-  'pwa.js?v=1.5.1',
-  'css/style.css?v=1.5.1',
-  'js/config.js?v=1.5.1',
-  'js/icons.js?v=1.5.1',
-  'js/core.js?v=1.5.1',
-  'js/omr.js?v=1.5.1',
-  'js/scanner.js?v=1.5.1',
-  'js/app.js?v=1.5.1',
-  'js/template.js?v=1.5.1',
-  'js/admin.js?v=1.5.1',
-  'js/scan-worker.js?v=1.5.1',
+  'pwa.js?v=1.5.2',
+  'css/style.css?v=1.5.2',
+  'js/config.js?v=1.5.2',
+  'js/icons.js?v=1.5.2',
+  'js/core.js?v=1.5.2',
+  'js/omr.js?v=1.5.2',
+  'js/scanner.js?v=1.5.2',
+  'js/app.js?v=1.5.2',
+  'js/template.js?v=1.5.2',
+  'js/admin.js?v=1.5.2',
+  'js/scan-worker.js?v=1.5.2',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',
@@ -74,6 +74,18 @@ self.addEventListener('fetch', (e) => {
   if (sameOrigin && NETWORK_ONLY_PATHS.some((re) => re.test(url.pathname))) return;
 
   if (req.mode === 'navigate') { e.respondWith(handleNavigate(req, url)); return; }
+  // js/config.js (berisi URL server) selalu dicek ke server dulu → perubahan URL langsung terpakai tanpa naik versi
+  if (sameOrigin && /\/js\/config\.js$/.test(url.pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(VERSION);
+      try {
+        const res = await Promise.race([fetch(req, { cache: 'no-store' }), new Promise((_, rej) => setTimeout(() => rej(new Error('lambat')), 3500))]);
+        if (res.ok) { c.put(req, res.clone()); return res; }
+        throw new Error('gagal');
+      } catch (err) { return (await c.match(req)) || fetch(req); }
+    })());
+    return;
+  }
   if (sameOrigin) {
     e.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       if (res.ok) { const cp = res.clone(); caches.open(VERSION).then((c) => c.put(req, cp)); }

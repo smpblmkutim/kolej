@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.5.1
+SMP Budi Luhur Mandiri · versi 1.5.2
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,17 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.5.2 — perubahan URL server langsung terpakai
+
+Sebelumnya, bila situs sempat dibuka saat `js/config.js` masih kosong (`GANTI_DENGAN_…`), HP menyimpan file kosong itu di cache. Akibatnya layar **"URL server belum diisi"** tetap muncul walau URL sudah diisi dan di-push ulang.
+
+- `js/config.js` kini **selalu diambil dari server dulu** (cache hanya cadangan saat offline). Mengganti URL server tidak perlu menaikkan versi.
+- Bila layar "URL server belum diisi" muncul padahal di GitHub sudah terisi, aplikasi **memeriksa ulang ke server, membersihkan cache, lalu memuat ulang sendiri**.
+
+**Memperbarui:** cukup frontend (ZIP baru → **isi `GAS_URL` dulu** → `git add .` → `git commit -m "Kolej 1.5.2"` → `git push`).
 
 ---
 
@@ -303,7 +314,7 @@ Di editor Apps Script, jalankan **`cekPerforma`** untuk melihat ukuran penyimpan
 
 | Gejala | Penyebab | Solusi |
 |---|---|---|
-| Layar "URL server belum diisi" | `js/config.js` belum diisi | Isi `GAS_URL`, push ulang |
+| Layar "URL server belum diisi" | `js/config.js` belum diisi | Isi `GAS_URL`, push ulang. Versi ≤1.5.1 yang terlanjur menyimpan config kosong: Chrome ⋮ → Setelan → Setelan situs → Semua situs → situs Kolej → **Hapus & reset**, lalu buka lagi |
 | Kamera terlihat sangat dekat / ter-zoom | Browser memakai lensa tele | Ketuk ikon **Ganti kamera** (pojok kanan atas layar scan) sampai lembar terlihat utuh; pilihan diingat |
 | Tanda "Mengirim N data…" tidak hilang | Sinyal lemah / server sibuk | Biarkan; dicoba ulang otomatis tiap 30 dtk & saat online. Data aman di HP. |
 | "Gagal menyimpan: … Perubahan dibatalkan." | Server menolak (mis. data sudah dihapus admin lain) | Data di HP sudah dikembalikan sesuai server; ulangi dengan data yang benar |

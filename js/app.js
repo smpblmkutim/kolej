@@ -1353,7 +1353,19 @@ document.addEventListener('DOMContentLoaded', function boot() {
   applyMode(themeMode());
   // service worker & tombol Instal diurus pwa.js
   if (/GANTI_DENGAN/.test(GAS_URL)) {
-    app.innerHTML = `<div class="login"><div class="box"><div class="card" style="margin-top:60px"><div class="dlg-icon">${ic('settings')}</div><h2 style="text-align:center">URL server belum diisi</h2><p class="muted" style="text-align:center;margin-top:8px">Buka <b>js/config.js</b> lalu isi <b>GAS_URL</b> dengan URL Web App (/exec) dari Apps Script, kemudian unggah ulang.</p></div></div></div>`;
+    app.innerHTML = `<div class="login"><div class="box"><div class="card" style="margin-top:60px"><div class="dlg-icon">${ic('settings')}</div><h2 style="text-align:center">URL server belum diisi</h2><p class="muted" style="text-align:center;margin-top:8px" id="cfg-msg">Memeriksa pengaturan terbaru di server…</p></div></div></div>`;
+    // Bisa jadi HP masih memakai config.js lama dari cache (diunggah dulu tanpa URL, lalu diperbaiki).
+    // Ambil langsung dari server; bila sudah berisi URL → bersihkan cache & muat ulang sekali.
+    fetch('js/config.js?segar=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(async t => {
+      const m = t.match(/GAS_URL:\s*['"]([^'"]+)['"]/);
+      if (m && /\/exec/.test(m[1]) && !/GANTI_DENGAN/.test(m[1]) && !sessionStorage.getItem('kolej:cfgfix')) {
+        sessionStorage.setItem('kolej:cfgfix', '1');
+        $('#cfg-msg').textContent = 'Pengaturan baru ditemukan, memuat ulang…';
+        try { (await caches.keys()).forEach(k => caches.delete(k)); } catch (e) { }
+        try { const rs = await navigator.serviceWorker.getRegistrations(); await Promise.all(rs.map(r => r.unregister())); } catch (e) { }
+        location.reload();
+      } else $('#cfg-msg').innerHTML = 'Buka <b>js/config.js</b> lalu isi <b>GAS_URL</b> dengan URL Web App (/exec) dari Apps Script, kemudian unggah ulang.';
+    }).catch(() => { $('#cfg-msg').innerHTML = 'Buka <b>js/config.js</b> lalu isi <b>GAS_URL</b> dengan URL Web App (/exec) dari Apps Script, kemudian unggah ulang.'; });
     return;
   }
   Outbox.all().then(items => { AppState.pending = items; if (restoreSession()) startApp(); else renderLogin(); }).catch(() => { if (restoreSession()) startApp(); else renderLogin(); });
