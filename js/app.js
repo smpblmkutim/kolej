@@ -726,7 +726,7 @@ async function openScanner(sesi, nisn, skipConfirm) {
   const wrap = document.createElement('div'); wrap.className = 'scanner';
   wrap.innerHTML = `<video playsinline muted></video><canvas class="ov"></canvas>
     <div class="sc-top"><button class="rbtn" id="sx" aria-label="Tutup">${ic('x')}</button><div class="t"><b>Pindai LJK</b><span>OMR AUTO-CAPTURE</span></div>
-      <button class="rbtn" id="st" aria-label="Senter">${ic('flashlight')}</button><button class="rbtn" id="ss" aria-label="Suara">${ic(Store.get('sound', true) ? 'volume-2' : 'volume-x')}</button></div>
+      <button class="rbtn" id="scam" aria-label="Ganti kamera" hidden>${ic('switch-camera')}</button><button class="rbtn" id="st" aria-label="Senter">${ic('flashlight')}</button><button class="rbtn" id="ss" aria-label="Suara">${ic(Store.get('sound', true) ? 'volume-2' : 'volume-x')}</button></div>
     <div class="guide" id="sg"><i></i><i></i><i></i><i></i></div>
     <div class="sc-toast" id="sm"><i class="dot"></i><span>Membuka kamera…</span></div>
     <div class="sc-busy" id="sb" hidden><div style="text-align:center"><div class="spin" style="margin:0 auto 12px"></div><b id="sbt-t">Membaca jawaban…</b></div></div>
@@ -771,6 +771,15 @@ async function openScanner(sesi, nisn, skipConfirm) {
       onResult: r => onScanResult(r)
     });
     if (!Scanner.hasTorch()) $('#st', wrap).style.opacity = .45;
+    // HP dengan beberapa kamera belakang: tombol ganti lensa (bila gambar terlalu dekat/ter-zoom)
+    if ((Scanner.backs || []).length > 1) {
+      const b = $('#scam', wrap); b.hidden = false;
+      b.onclick = async () => {
+        b.disabled = true; msg('Mengganti kamera…', 'live');
+        const r = await Scanner.switchCam(); b.disabled = false;
+        if (r) { toast('Kamera belakang ' + r.no + ' dari ' + r.total + ' — pilihan ini diingat.', 'info', 2500); $('#st', wrap).classList.remove('on'); $('#st', wrap).style.opacity = Scanner.hasTorch() ? 1 : .45; }
+      };
+    }
   } catch (e) {
     msg(e.message, 'err');
     $('#sbt', wrap).insertAdjacentHTML('afterbegin', `<div class="info bad" style="margin-bottom:12px">${ic('camera')}<div>${esc(e.message)}</div></div>`);

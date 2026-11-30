@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.5.0
+SMP Budi Luhur Mandiri · versi 1.5.1
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,21 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.5.1 — kamera tidak lagi ter-zoom di HP berkamera banyak
+
+Di beberapa HP (Huawei, Samsung, Xiaomi, dll.) yang punya lebih dari satu kamera belakang, browser kadang membuka **lensa tele/zoom**. Akibatnya gambar kamera terlihat sangat dekat dan lembar jawaban tidak muat di layar.
+
+| Perbaikan | Keterangan |
+|---|---|
+| **Pilih lensa utama otomatis** | Kolej mengenali kamera-kamera belakang dan memakai lensa utama (bukan tele/ultra-wide). |
+| **Zoom kembali ke 1×** | Bila kamera terbuka dalam keadaan ter-zoom, zoom dikembalikan ke normal. |
+| **Tombol Ganti Kamera** | Ikon kamera berputar di pojok kanan atas layar scan (muncul bila HP punya >1 kamera belakang). Ketuk sampai lembar terlihat utuh — **pilihan diingat** untuk scan berikutnya. |
+| **Gambar tidak terpotong** | Bila kamera mengirim gambar mendatar saat HP tegak, gambar ditampilkan utuh (tidak dipotong sehingga terlihat seperti zoom). |
+
+**Memperbarui dari 1.5.0:** cukup **frontend** (ZIP baru → isi `GAS_URL` → `git add .` → `git commit -m "Kolej 1.5.1"` → `git push`). Backend **tidak perlu** diubah. Di HP ketuk **Muat ulang** saat banner versi baru muncul.
 
 ---
 
@@ -289,6 +304,7 @@ Di editor Apps Script, jalankan **`cekPerforma`** untuk melihat ukuran penyimpan
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | Layar "URL server belum diisi" | `js/config.js` belum diisi | Isi `GAS_URL`, push ulang |
+| Kamera terlihat sangat dekat / ter-zoom | Browser memakai lensa tele | Ketuk ikon **Ganti kamera** (pojok kanan atas layar scan) sampai lembar terlihat utuh; pilihan diingat |
 | Tanda "Mengirim N data…" tidak hilang | Sinyal lemah / server sibuk | Biarkan; dicoba ulang otomatis tiap 30 dtk & saat online. Data aman di HP. |
 | "Gagal menyimpan: … Perubahan dibatalkan." | Server menolak (mis. data sudah dihapus admin lain) | Data di HP sudah dikembalikan sesuai server; ulangi dengan data yang benar |
 | "Server membalas tidak terduga" | URL salah / bukan `/exec` / akses bukan *Siapa saja* | Cek ulang langkah A3 |

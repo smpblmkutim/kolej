@@ -33,6 +33,8 @@ const Beep = {
   }
 };
 
+const CAM_KEY = 'kolej:cam';
+const vw0 = v => v.videoWidth + 'x' + v.videoHeight;
 const Scanner = {
   stream: null, track: null, video: null, ov: null, worker: null, running: false, paused: false,
   small: document.createElement('canvas'), full: document.createElement('canvas'),
@@ -62,24 +64,89 @@ const Scanner = {
   async start(video, overlay, cbs) {
     this.video = video; this.ov = overlay; this.cbs = cbs; this.initWorker();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Browser ini tidak mendukung kamera. Gunakan Chrome (Android) atau Safari (iPhone) terbaru.');
+    const saved = localStorage.getItem(CAM_KEY);
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      try { await this.open(saved); }
+      catch (e) { if (!saved || e.name === 'NotAllowedError') throw e; localStorage.removeItem(CAM_KEY); await this.open(null); }   // kamera tersimpan sudah tidak ada
     } catch (e) {
       if (e.name === 'NotAllowedError') throw new Error('Izin kamera ditolak. Buka pengaturan situs di browser lalu izinkan Kamera.');
       if (e.name === 'NotFoundError') throw new Error('Kamera tidak ditemukan di perangkat ini.');
       throw new Error('Kamera tidak dapat dibuka: ' + e.message);
     }
-    this.track = this.stream.getVideoTracks()[0];
-    try { const cap = this.track.getCapabilities ? this.track.getCapabilities() : {}; if (cap.focusMode && cap.focusMode.includes('continuous')) await this.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) { }
-    video.srcObject = this.stream; video.setAttribute('playsinline', ''); video.muted = true;
-    await video.play().catch(() => { });
-    await new Promise(r => { if (video.videoWidth) r(); else video.onloadedmetadata = () => r(); });
+    // HP berkamera banyak (Huawei, Samsung, dll.): browser kadang memilih lensa TELE (zoom) atau ULTRA-WIDE.
+    // Setelah izin diberikan, nama kamera terbaca → pilih kamera belakang UTAMA, kecuali pengguna sudah memilih sendiri.
+    await this.listBack();
+    if (!saved) { const best = this.bestBack(), cur = this.curId(); if (best && cur && best !== cur) { try { this.stopTracks(); await this.open(best); } catch (e) { await this.open(null); } } }
     this.running = true; this.paused = false; this.hist = [];
     this.loop();
   },
+  /** Buka kamera (deviceId tertentu atau kamera belakang bawaan) lalu pasang ke video. */
+  async open(deviceId) {
+    const v = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    if (deviceId) v.deviceId = { exact: deviceId }; else v.facingMode = { ideal: 'environment' };
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: v });
+    this.track = this.stream.getVideoTracks()[0]; this.torchOn = false;
+    await this.tune();
+    const video = this.video;
+    video.srcObject = this.stream; video.setAttribute('playsinline', ''); video.muted = true;
+    await video.play().catch(() => { });
+    await new Promise(r => { if (video.videoWidth) r(); else video.onloadedmetadata = () => r(); });
+    this.fitVideo();
+  },
+  /** Fokus otomatis terus-menerus + zoom kembali ke 1× (beberapa HP membuka kamera dalam keadaan ter-zoom). */
+  async tune() {
+    try {
+      const cap = this.track.getCapabilities ? this.track.getCapabilities() : {}, set = this.track.getSettings ? this.track.getSettings() : {}, adv = {};
+      if (cap.focusMode && cap.focusMode.includes('continuous')) adv.focusMode = 'continuous';
+      if (cap.zoom && cap.zoom.min != null) { const z = Math.max(cap.zoom.min, Math.min(1, cap.zoom.max || 1)); if (set.zoom == null || Math.abs(set.zoom - z) > .01) adv.zoom = z; }
+      if (Object.keys(adv).length) await this.track.applyConstraints({ advanced: [adv] });
+    } catch (e) { }
+  },
+  curId() { try { return (this.track.getSettings() || {}).deviceId || ''; } catch (e) { return ''; } },
+  stopTracks() { if (this.stream) this.stream.getTracks().forEach(t => t.stop()); },
+  /** Daftar kamera belakang (urut: lensa utama dulu). */
+  async listBack() {
+    this.backs = [];
+    try {
+      const all = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput' && d.label);
+      const back = all.filter(d => /back|rear|belakang|environment/i.test(d.label));
+      const idx = d => { const m = d.label.match(/camera2?\s*(\d+)/i); return m ? +m[1] : 99; };
+      const aux = d => /tele|ultra|wide|macro|depth|zoom|mono/i.test(d.label) ? 1 : 0;
+      this.backs = back.map((d, i) => ({ id: d.deviceId, label: d.label, i })).sort((a, b) => aux(a) - aux(b) || idx(a) - idx(b) || a.i - b.i);
+    } catch (e) { }
+    return this.backs;
+  },
+  bestBack() {
+    const b = this.backs || [];
+    if (b.length < 2) return '';
+    const cur = (this.track && this.track.label) || '';
+    // ganti otomatis hanya bila kamera saat ini jelas bukan lensa utama (nama tele/ultra/wide, atau nomor camera2 bukan yang terkecil)
+    const m = cur.match(/camera2?\s*(\d+)/i), best = b[0], bm = best.label.match(/camera2?\s*(\d+)/i);
+    if (/tele|ultra|wide|macro|depth|zoom/i.test(cur) || (m && bm && +m[1] !== +bm[1])) return best.id;
+    return '';
+  },
+  /** Ganti ke kamera belakang berikutnya; pilihan diingat untuk scan berikutnya. */
+  async switchCam() {
+    if (!this.backs || this.backs.length < 2) await this.listBack();
+    const b = this.backs || []; if (b.length < 2) return null;
+    const cur = this.curId(), i = b.findIndex(x => x.id === cur), next = b[(i + 1) % b.length];
+    const was = this.paused; this.paused = true; this.hist = []; this.draw(null, 0);
+    try { this.stopTracks(); await this.open(next.id); localStorage.setItem(CAM_KEY, next.id); }
+    catch (e) { await this.open(cur || null).catch(() => { }); }
+    this.paused = was; this.hist = [];
+    const j = b.findIndex(x => x.id === this.curId());
+    return { no: j + 1, total: b.length };
+  },
+  /** Aliran kamera mendatar di layar tegak (atau sebaliknya) → tampilkan utuh, jangan dipotong (terlihat seperti zoom). */
+  fitVideo() {
+    const v = this.video; if (!v || !v.videoWidth) return;
+    const box = v.getBoundingClientRect(), beda = (v.videoWidth > v.videoHeight) !== (box.width > box.height);
+    this.fit = beda ? 'contain' : 'cover';
+    v.style.objectFit = this.fit; if (this.ov) this.ov.style.objectFit = this.fit;
+  },
   stop() {
     this.running = false;
-    if (this.stream) this.stream.getTracks().forEach(t => t.stop());
+    this.stopTracks();
     this.stream = null; this.track = null; this.torchOn = false;
   },
   hasTorch() { try { return !!(this.track && this.track.getCapabilities && this.track.getCapabilities().torch); } catch (e) { return false; } },
@@ -144,7 +211,8 @@ const Scanner = {
     if (c.width !== cw * dpr) { c.width = cw * dpr; c.height = ch * dpr; }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
     if (!pts || !this.video) return;
-    const vw = this.video.videoWidth, vh = this.video.videoHeight, s = Math.max(cw / vw, ch / vh), ox = (cw - vw * s) / 2, oy = (ch - vh * s) / 2;
+    if (this.fit === undefined || (this._fitW !== vw0(this.video))) { this.fitVideo(); this._fitW = vw0(this.video); }
+    const vw = this.video.videoWidth, vh = this.video.videoHeight, s = (this.fit === 'contain' ? Math.min : Math.max)(cw / vw, ch / vh), ox = (cw - vw * s) / 2, oy = (ch - vh * s) / 2;
     const P = pts.map(p => [p.x * s + ox, p.y * s + oy]);
     const col = getComputedStyle(document.documentElement).getPropertyValue('--accent-brand').trim() || '#14B8A6';
     g.lineWidth = 3; g.strokeStyle = col; g.fillStyle = col + '22'; g.shadowColor = col; g.shadowBlur = 14;
