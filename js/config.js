@@ -3,6 +3,6 @@
    Tempel URL Web App /exec dari Apps Script (Deploy → Manage deployments).
    ========================================================================== */
 window.KOLEJ_CONFIG = {
-  GAS_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec',
+  GAS_URL: 'https://script.google.com/macros/s/AKfycbwGY2NDe4KsV0P_B2sdLS1NC5KAKvRQaV0sVirFAlA9KyYeWTaxr3CjIh4xmZkgGbYo/exec',
   APP_VERSION: '1.5.1'
 };
