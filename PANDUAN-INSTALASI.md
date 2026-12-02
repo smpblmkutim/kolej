@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.5.2
+SMP Budi Luhur Mandiri · versi 1.5.3
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,19 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.5.3 — kamera lebih tangguh (Huawei, dll.)
+
+Perbaikan untuk pesan **"Kamera tidak dapat dibuka: Could not start video source"** yang muncul di sebagian HP (mis. Huawei) setelah versi 1.5.1.
+
+- **Coba ulang otomatis.** Kamera HP butuh jeda sesaat setelah dilepas. Kolej kini menunggu dan mencoba lagi (hingga 4×) sebelum menyerah.
+- **Lensa yang tidak bisa dibuka dilupakan.** Bila lensa pilihan (tombol Ganti Kamera) atau lensa utama hasil pilihan otomatis gagal menyala, Kolej kembali ke kamera bawaan browser dan tidak mencobanya lagi.
+- **Tanpa syarat resolusi** bila resolusi tinggi ditolak HP.
+- **Tombol "Coba Lagi"** di layar scan bila kamera tetap gagal (mis. sedang dipakai aplikasi lain). Tombol ini juga mengembalikan ke kamera bawaan.
+
+**Memperbarui:** cukup frontend (ZIP baru → isi `GAS_URL` → `git add .` → `git commit -m "Kolej 1.5.3"` → `git push`).
 
 ---
 
@@ -315,6 +328,7 @@ Di editor Apps Script, jalankan **`cekPerforma`** untuk melihat ukuran penyimpan
 | Gejala | Penyebab | Solusi |
 |---|---|---|
 | Layar "URL server belum diisi" | `js/config.js` belum diisi | Isi `GAS_URL`, push ulang. Versi ≤1.5.1 yang terlanjur menyimpan config kosong: Chrome ⋮ → Setelan → Setelan situs → Semua situs → situs Kolej → **Hapus & reset**, lalu buka lagi |
+| "Kamera sedang dipakai aplikasi lain atau gagal dinyalakan" | Kamera dipakai aplikasi lain / lensa tidak didukung | Tutup aplikasi kamera, WhatsApp, video call; ketuk **Coba Lagi**. Bila tetap gagal, coba buka Kolej di **Google Chrome** |
 | Kamera terlihat sangat dekat / ter-zoom | Browser memakai lensa tele | Ketuk ikon **Ganti kamera** (pojok kanan atas layar scan) sampai lembar terlihat utuh; pilihan diingat |
 | Tanda "Mengirim N data…" tidak hilang | Sinyal lemah / server sibuk | Biarkan; dicoba ulang otomatis tiap 30 dtk & saat online. Data aman di HP. |
 | "Gagal menyimpan: … Perubahan dibatalkan." | Server menolak (mis. data sudah dihapus admin lain) | Data di HP sudah dikembalikan sesuai server; ulangi dengan data yang benar |

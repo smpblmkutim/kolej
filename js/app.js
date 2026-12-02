@@ -777,12 +777,18 @@ async function openScanner(sesi, nisn, skipConfirm) {
       b.onclick = async () => {
         b.disabled = true; msg('Mengganti kamera…', 'live');
         const r = await Scanner.switchCam(); b.disabled = false;
-        if (r) { toast('Kamera belakang ' + r.no + ' dari ' + r.total + ' — pilihan ini diingat.', 'info', 2500); $('#st', wrap).classList.remove('on'); $('#st', wrap).style.opacity = Scanner.hasTorch() ? 1 : .45; }
+        if (r && r.gagal) { toast('Lensa itu tidak bisa dipakai di HP ini. Kembali ke kamera ' + r.no + ' dari ' + r.total + '.', 'warn', 3000); msg('Arahkan kamera ke lembar jawaban — 4 kotak hitam terlihat'); }
+        else if (r) { toast('Kamera belakang ' + r.no + ' dari ' + r.total + ' — pilihan ini diingat.', 'info', 2500); $('#st', wrap).classList.remove('on'); $('#st', wrap).style.opacity = Scanner.hasTorch() ? 1 : .45; }
       };
     }
   } catch (e) {
     msg(e.message, 'err');
-    $('#sbt', wrap).insertAdjacentHTML('afterbegin', `<div class="info bad" style="margin-bottom:12px">${ic('camera')}<div>${esc(e.message)}</div></div>`);
+    $('#sbt', wrap).insertAdjacentHTML('afterbegin', `<div class="info bad" style="margin-bottom:12px">${ic('camera')}<div class="grow">${esc(e.message)}<button class="btn btn-primary btn-sm" id="scr-retry" style="margin-top:10px">${ic('refresh-cw')} Coba Lagi</button></div></div>`);
+    $('#scr-retry', wrap).onclick = () => {
+      // coba lagi dengan kamera bawaan browser (lupakan pilihan lensa & jangan ganti lensa otomatis)
+      try { localStorage.removeItem('kolej:cam'); localStorage.setItem('kolej:cam-auto', 'off'); } catch (er) { }
+      const n = SC && SC.nisn; close(); setTimeout(() => openScanner(sesi, n, true), 600);
+    };
   }
 }
 function pickStudent(sesi, cb) {

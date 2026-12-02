@@ -33,7 +33,24 @@ const Beep = {
   }
 };
 
-const CAM_KEY = 'kolej:cam';
+const CAM_KEY = 'kolej:cam', CAM_AUTO = 'kolej:cam-auto';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+/** getUserMedia dengan coba ulang: kamera HP (mis. Huawei) butuh jeda setelah dilepas → "Could not start video source". */
+async function gum(video, cepat) {
+  let err;
+  for (const w of cepat ? [0, 500] : [0, 400, 900, 1600]) {
+    if (w) await wait(w);
+    try { return await navigator.mediaDevices.getUserMedia({ audio: false, video }); }
+    catch (e) { err = e; if (!/NotReadable|TrackStart|Abort|Source/i.test(e.name + ' ' + e.message)) throw e; }
+  }
+  throw err;
+}
+function camErr(e) {
+  if (e.name === 'NotAllowedError') return new Error('Izin kamera ditolak. Buka pengaturan situs di browser lalu izinkan Kamera.');
+  if (e.name === 'NotFoundError') return new Error('Kamera tidak ditemukan di perangkat ini.');
+  if (/NotReadable|TrackStart|Could not start/i.test(e.name + ' ' + e.message)) return new Error('Kamera sedang dipakai aplikasi lain atau gagal dinyalakan. Tutup aplikasi kamera/WhatsApp/video call, lalu ketuk Coba Lagi.');
+  return new Error('Kamera tidak dapat dibuka: ' + e.message);
+}
 const vw0 = v => v.videoWidth + 'x' + v.videoHeight;
 const Scanner = {
   stream: null, track: null, video: null, ov: null, worker: null, running: false, paused: false,
@@ -64,27 +81,41 @@ const Scanner = {
   async start(video, overlay, cbs) {
     this.video = video; this.ov = overlay; this.cbs = cbs; this.initWorker();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Browser ini tidak mendukung kamera. Gunakan Chrome (Android) atau Safari (iPhone) terbaru.');
-    const saved = localStorage.getItem(CAM_KEY);
+    let saved = localStorage.getItem(CAM_KEY);
     try {
-      try { await this.open(saved); }
-      catch (e) { if (!saved || e.name === 'NotAllowedError') throw e; localStorage.removeItem(CAM_KEY); await this.open(null); }   // kamera tersimpan sudah tidak ada
-    } catch (e) {
-      if (e.name === 'NotAllowedError') throw new Error('Izin kamera ditolak. Buka pengaturan situs di browser lalu izinkan Kamera.');
-      if (e.name === 'NotFoundError') throw new Error('Kamera tidak ditemukan di perangkat ini.');
-      throw new Error('Kamera tidak dapat dibuka: ' + e.message);
-    }
+      if (saved) {
+        try { await this.open(saved); }
+        catch (e) {                                          // kamera pilihan tidak bisa dibuka → lupakan, pakai kamera bawaan
+          if (e.name === 'NotAllowedError') throw e;
+          localStorage.removeItem(CAM_KEY); localStorage.setItem(CAM_AUTO, 'off'); saved = null;
+          this.stopTracks(); await wait(500); await this.open(null);
+        }
+      } else await this.open(null);
+    } catch (e) { throw camErr(e); }
     // HP berkamera banyak (Huawei, Samsung, dll.): browser kadang memilih lensa TELE (zoom) atau ULTRA-WIDE.
     // Setelah izin diberikan, nama kamera terbaca → pilih kamera belakang UTAMA, kecuali pengguna sudah memilih sendiri.
     await this.listBack();
-    if (!saved) { const best = this.bestBack(), cur = this.curId(); if (best && cur && best !== cur) { try { this.stopTracks(); await this.open(best); } catch (e) { await this.open(null); } } }
+    if (!saved && localStorage.getItem(CAM_AUTO) !== 'off') {
+      const best = this.bestBack(), cur = this.curId();
+      if (best && cur && best !== cur) {
+        try { this.stopTracks(); await wait(350); await this.open(best); }
+        catch (e) {                                          // lensa utama gagal dibuka di HP ini → kembali ke bawaan, jangan coba lagi
+          localStorage.setItem(CAM_AUTO, 'off'); this.stopTracks(); await wait(500);
+          try { await this.open(null); } catch (e2) { throw camErr(e2); }
+        }
+      }
+    }
     this.running = true; this.paused = false; this.hist = [];
     this.loop();
   },
   /** Buka kamera (deviceId tertentu atau kamera belakang bawaan) lalu pasang ke video. */
   async open(deviceId) {
-    const v = { width: { ideal: 1920 }, height: { ideal: 1080 } };
-    if (deviceId) v.deviceId = { exact: deviceId }; else v.facingMode = { ideal: 'environment' };
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: v });
+    const base = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: { ideal: 'environment' } };
+    try { this.stream = await gum(Object.assign({ width: { ideal: 1920 }, height: { ideal: 1080 } }, base), !!deviceId); }
+    catch (e) {                                              // beberapa HP menolak resolusi tinggi → coba tanpa syarat resolusi
+      if (e.name === 'NotAllowedError' || (deviceId && /NotFound|Overconstrained/.test(e.name))) throw e;
+      await wait(300); this.stream = await gum(base, !!deviceId);
+    }
     this.track = this.stream.getVideoTracks()[0]; this.torchOn = false;
     await this.tune();
     const video = this.video;
@@ -131,8 +162,13 @@ const Scanner = {
     const b = this.backs || []; if (b.length < 2) return null;
     const cur = this.curId(), i = b.findIndex(x => x.id === cur), next = b[(i + 1) % b.length];
     const was = this.paused; this.paused = true; this.hist = []; this.draw(null, 0);
-    try { this.stopTracks(); await this.open(next.id); localStorage.setItem(CAM_KEY, next.id); }
-    catch (e) { await this.open(cur || null).catch(() => { }); }
+    try { this.stopTracks(); await wait(350); await this.open(next.id); localStorage.setItem(CAM_KEY, next.id); }
+    catch (e) {                                              // lensa ini tidak bisa dipakai → kembali ke kamera sebelumnya
+      this.stopTracks(); await wait(500);
+      try { await this.open(cur || null); } catch (e2) { await wait(600); await this.open(null).catch(() => { }); }
+      this.paused = was; this.hist = [];
+      return { gagal: true, no: b.findIndex(x => x.id === this.curId()) + 1, total: b.length };
+    }
     this.paused = was; this.hist = [];
     const j = b.findIndex(x => x.id === this.curId());
     return { no: j + 1, total: b.length };
