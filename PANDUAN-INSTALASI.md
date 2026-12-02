@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.0
+SMP Budi Luhur Mandiri · versi 1.6.1
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,14 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.1 — tombol "Ganti Siswa" di layar hasil
+
+Di layar hasil scan (mode **Urut per siswa**), tombol **"Lanjut: nama siswa"** diganti **"Ganti Siswa"**. Ketuk → muncul daftar **"Pilih siswa berikutnya"** (yang belum di-scan di atas, bisa dicari) → pilih nama siapa saja sesuai lembar berikutnya di tangan → kamera langsung siap untuk siswa itu. Batal → tetap di layar hasil. Tombol **Ganti Siswa** di bawah kamera juga memakai daftar yang sama.
+
+**Memperbarui:** cukup frontend (ZIP → `git add .` → `git commit -m "Kolej 1.6.1"` → `git push`).
 
 ---
 

@@ -775,7 +775,7 @@ async function openScanner(sesi, nisn, skipConfirm, opt = {}) {
       <div class="card" style="padding:12px;background:var(--surface-2);border:0"><div class="row between"><span class="row" style="gap:8px">${ic('circle-check')} <b class="tnum">${p.done} / ${p.total}</b> lembar di-scan</span><span class="chip a tnum">${p.pct}%</span></div><div class="progress" style="margin-top:8px"><i style="width:${p.pct}%"></i></div></div>
       <div class="grid2" style="margin-top:12px"><button class="btn btn-soft" id="sgs">${ic('users')} Ganti Siswa</button><button class="btn btn-outline" id="slw">${ic('skip-forward')} Lewati</button></div>
       <p class="muted small row" style="justify-content:center;margin-top:10px">${next ? ic('arrow-right', 'sm') + ' Berikutnya: <b style="color:var(--text)">' + esc(next.nama) + '</b>' : 'Ini siswa terakhir yang belum di-scan'}</p>`;
-    $('#sgs', wrap).onclick = () => pickStudent(sesi, async n => { if (!(await confirmOverwrite(sesi, n))) return; SC.nisn = n; SC.renderBottom(); Scanner.resume(); });
+    $('#sgs', wrap).onclick = async () => { const n = await pickOwner(sesi, null, null, { judul: 'Ganti siswa', sub: 'Pilih nama sesuai lembar yang akan di-scan. Yang belum di-scan ada di atas.', kecuali: SC.nisn }); if (n && SC) { SC.nisn = n; SC.renderBottom(); Scanner.resume(); } };
     $('#slw', wrap).onclick = () => { if (next) { SC.nisn = next.nisn; SC.renderBottom(); Scanner.resume(true); } else toast('Tidak ada siswa lain yang belum di-scan.', 'info'); };
     bindMode();
   };
@@ -852,19 +852,19 @@ async function onScanResult(r) {
   showScanResult(R);
 }
 /** Mode acak: tampilkan potongan kepala lembar (nama tulisan siswa) + daftar siswa → pilih pemilik. */
-function pickOwner(sesi, r, sc) {
+function pickOwner(sesi, r, sc, opt = {}) {
   return new Promise(res => {
     const list = AppState.maps.siswaByKelas[AppState.ctx.kelas] || [], H = AppState.maps.hasil[sesi.id] || {};
-    const head = r.warpedImg ? cropHeader(r.warpedImg) : '';
+    const head = r && r.warpedImg ? cropHeader(r.warpedImg) : '';
     let done = false; const fin = v => { if (!done) { done = true; res(v); } };
-    const L = openLayer(`<div class="sh-h"><h3 class="grow">Lembar ini milik siapa?</h3><button class="btn-icon" data-close aria-label="Batal">${ic('x')}</button></div>
+    const L = openLayer(`<div class="sh-h"><h3 class="grow">${esc(opt.judul || 'Lembar ini milik siapa?')}</h3><button class="btn-icon" data-close aria-label="Batal">${ic('x')}</button></div>
       ${head ? `<img class="sheet-img" id="po-head" src="${head}" alt="Nama yang tertulis di lembar" style="margin-bottom:8px;cursor:zoom-in">` : ''}
-      <div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><span class="chip ${sc.ragu ? 'warn' : 'a'} tnum">Nilai ${fmt.num(sc.nilai)}</span><span class="chip">${sc.benar} benar · ${sc.salah} salah</span>${sc.ragu ? '<span class="chip warn">' + sc.ragu + ' perlu dicek</span>' : ''}</div>
+      ${sc ? `<div class="row" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><span class="chip ${sc.ragu ? 'warn' : 'a'} tnum">Nilai ${fmt.num(sc.nilai)}</span><span class="chip">${sc.benar} benar · ${sc.salah} salah</span>${sc.ragu ? '<span class="chip warn">' + sc.ragu + ' perlu dicek</span>' : ''}</div>` : (opt.sub ? `<p class="muted small" style="margin-bottom:10px">${opt.sub}</p>` : '')}
       <div class="input-wrap" style="margin-bottom:10px">${ic('search')}<input class="input" id="po-q" placeholder="Cari nama atau NISN…" autocomplete="off"></div><div class="list" id="po-l"></div>`,
       { onClose: () => fin(null) });
     const row = s => `<button class="li" data-n="${esc(s.nisn)}"><span class="avatar sm">${esc(fmt.initials(s.nama))}</span><div class="grow"><div class="nm">${esc(s.nama)}</div><div class="sub mono">${esc(s.nisn)}</div></div>${H[s.nisn] ? '<span class="chip ok tnum">' + fmt.num(H[s.nisn].nilai) + '</span>' : '<span class="chip out">Belum</span>'}</button>`;
     const draw = q => {
-      const f = list.filter(s => !q || s.nama.toLowerCase().includes(q) || s.nisn.includes(q)), b = f.filter(s => !H[s.nisn]), d = f.filter(s => H[s.nisn]);
+      const f = list.filter(s => (!q || s.nama.toLowerCase().includes(q) || s.nisn.includes(q)) && s.nisn !== opt.kecuali), b = f.filter(s => !H[s.nisn]), d = f.filter(s => H[s.nisn]);
       $('#po-l', L.el).innerHTML = (b.length ? `<div class="label-sm" style="margin:4px 2px 6px">Belum di-scan (${b.length})</div>` + b.map(row).join('') : '')
         + (d.length ? `<div class="label-sm" style="margin:12px 2px 6px">Sudah di-scan (${d.length}) — akan ditimpa</div>` + d.map(row).join('') : '')
         || '<div class="empty small">Tidak ada yang cocok.</div>';
@@ -941,13 +941,19 @@ function showScanResult(R) {
       <div class="card"><div class="row between"><h3>Peta Jawaban</h3><span class="muted small">${n} soal · ketuk untuk koreksi</span></div><div style="margin-top:12px">${answerMap(R.jawaban, sesi.kunci)}</div></div>
       <div class="card"><div class="row between" style="margin-bottom:10px"><h3>Lembar Terbaca</h3><span class="muted small">hijau = benar, merah = salah</span></div><img class="sheet-img" id="rb-img" src="${img}" alt="Lembar jawaban dengan tanda koreksi"></div>
     </div>
-    <div class="fp-act"><button class="btn btn-soft" id="rb-again">${ic('camera')} Scan Ulang</button><button class="btn btn-primary grow" id="rb-next">${next ? `<span class="ellip">${next.acak ? 'Scan lembar berikutnya' : 'Lanjut: ' + esc(next.nama)}</span> ${ic('arrow-right')}` : ic('check') + ' Selesai'}</button></div>`;
+    <div class="fp-act"><button class="btn btn-soft" id="rb-again">${ic('camera')} Scan Ulang</button><button class="btn btn-primary grow" id="rb-next">${next ? (next.acak ? `<span class="ellip">Scan lembar berikutnya</span> ${ic('arrow-right')}` : `${ic('users')} <span class="ellip">Ganti Siswa</span>`) : ic('check') + ' Selesai'}</button></div>`;
     $('#rb-img', fp).onclick = () => zoomImage(img);
     $('#rb-back', fp).onclick = () => { leave(); Scanner.resume(); };
     $('#rb-again', fp).onclick = () => { leave(); Scanner.resume(); };
-    $('#rb-next', fp).onclick = () => {
+    $('#rb-next', fp).onclick = async () => {
+      if (next && !next.acak) {                         // mode urut: pilih sendiri siswa berikutnya (urutan bebas)
+        const n = await pickOwner(sesi, null, null, { judul: 'Pilih siswa berikutnya', sub: 'Pilih nama sesuai lembar yang akan di-scan. Yang belum di-scan ada di atas.', kecuali: SC.nisn });
+        if (!n || !SC) return;                            // batal → tetap di layar hasil
+        leave(); SC.lastJawaban = R.jawaban; SC.lastNisn = SC.nisn; SC.nisn = n; SC.renderBottom(); Scanner.resume(true);
+        return;
+      }
       leave();
-      if (next) { SC.lastJawaban = R.jawaban; SC.lastNisn = SC.nisn; if (!next.acak) SC.nisn = next.nisn; SC.renderBottom(); Scanner.resume(true); }
+      if (next) { SC.lastJawaban = R.jawaban; SC.lastNisn = SC.nisn; SC.renderBottom(); Scanner.resume(true); }
       else { $('#sx', SC.wrap).click(); toast('Semua siswa kelas ini sudah di-scan. 🎉'); }
     };
     const rv = $('#rb-rev', fp); if (rv) rv.onclick = () => reviewDlg(R, ragu, () => { R.status = 'Dikoreksi manual'; persistScan(R, false); draw(); toast('Koreksi tersimpan.'); });
