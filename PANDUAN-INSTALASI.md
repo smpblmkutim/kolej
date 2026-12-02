@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.1
+SMP Budi Luhur Mandiri · versi 1.6.2
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,16 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.2 — ganti kertas tanpa harus diangkat dari kamera
+
+Sebelumnya, setelah **Ganti Siswa** aplikasi menunggu lembar lama **keluar dari kamera** (keempat kotak hitam hilang). Bila lembar baru langsung ditaruh di tempat yang sama, kotak hitam tidak pernah hilang sehingga pesan **"Ganti dengan lembar …"** terus muncul.
+
+Sekarang, selama menunggu, aplikasi **membaca isi lembar** yang terlihat. Bila jawabannya **berbeda** dari lembar sebelumnya, lembar itu dianggap lembar baru dan langsung di-scan. Lembar yang benar-benar sama tetap ditahan (agar tidak tersimpan dobel untuk siswa lain).
+
+**Memperbarui:** cukup frontend (ZIP → `git add .` → `git commit -m "Kolej 1.6.2"` → `git push`).
 
 ---
 

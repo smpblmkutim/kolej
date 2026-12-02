@@ -34,6 +34,8 @@ const Beep = {
 };
 
 const CAM_KEY = 'kolej:cam', CAM_AUTO = 'kolej:cam-auto';
+/** Jumlah nomor yang jawabannya berbeda (abaikan yang ragu '*'). */
+function bedaJawaban(a, b) { let d = 0; for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i] && a[i] !== '*' && b[i] !== '*') d++; return d; }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 /** getUserMedia dengan coba ulang: kamera HP (mis. Huawei) butuh jeda setelah dilepas → "Could not start video source". */
 async function gum(video, cepat) {
@@ -189,7 +191,7 @@ const Scanner = {
   async torch(on) { if (!this.hasTorch()) return false; try { await this.track.applyConstraints({ advanced: [{ torch: on }] }); this.torchOn = on; return true; } catch (e) { return false; } },
   pause(ms) { this.paused = true; this.hist = []; this.draw(null, 0); if (ms) setTimeout(() => this.resume(), ms); },
   /** swap=true: tunggu lembar lama keluar dari kamera dulu (cegah lembar sama terbaca untuk siswa berikutnya). */
-  resume(swap) { this.paused = false; this.hist = []; this.needClear = !!swap; this.clearN = 0; },
+  resume(swap) { this.paused = false; this.hist = []; this.needClear = !!swap; this.clearN = 0; this.seenN = 0; this.lastCheck = performance.now(); },
 
   async loop() {
     while (this.running) {
@@ -206,7 +208,19 @@ const Scanner = {
         const f = vw / W, pts = r.pts ? r.pts.map(p => ({ x: p.x * f, y: p.y * f, a: p.a * f * f })) : null;
         const now = performance.now();
         if (this.needClear) {                                 // menunggu kertas diganti
-          if (!pts) { if (++this.clearN >= 2) this.needClear = false; } else this.clearN = 0;
+          if (!pts) { this.seenN = 0; if (++this.clearN >= 2) this.needClear = false; }
+          else {
+            // Kertas diganti cepat (lembar baru ditaruh di tempat yang sama, kotak hitam tak sempat hilang dari kamera):
+            // baca isinya; bila jawabannya BERBEDA dari lembar terakhir → itu lembar baru, lanjut scan.
+            this.clearN = 0; this.seenN = (this.seenN || 0) + 1;
+            if (this.lastJ && this.seenN >= 3 && !this.checking && now - (this.lastCheck || 0) > 650) {
+              this.checking = true; this.lastCheck = now;
+              this.grab(pts).then(rr => {
+                this.checking = false;
+                if (this.needClear && !this.paused && rr.ok && bedaJawaban(rr.jawaban, this.lastJ) >= 3) { this.needClear = false; this.hist = []; }
+              }).catch(() => { this.checking = false; });
+            }
+          }
           this.draw(pts, 0); this.cbs.onState && this.cbs.onState('swap', 0);
           const dt0 = performance.now() - t0; await sleep(Math.max(16, 90 - dt0)); continue;
         }
@@ -295,7 +309,7 @@ const Scanner = {
     if (r.warped && r.warped.buf && r.warped.buf.byteLength > 1) { const rgba = OMR.grayToRGBA({ w: r.warped.w, h: r.warped.h, d: new Uint8ClampedArray(r.warped.buf) }); r.warpedImg = new ImageData(rgba.data, rgba.width, rgba.height); }
     this.cbs.onBusy && this.cbs.onBusy(false);
     if (!this.running) return;
-    if (r.ok) { this.cbs.onResult(r); }
+    if (r.ok) { this.lastJ = r.jawaban; this.cbs.onResult(r); }
     else {
       const msg = r.reason === 'dark' ? (this.hasTorch() ? 'Terlalu gelap. Ketuk ikon senter atau pindah ke tempat lebih terang.' : 'Terlalu gelap. Pindah ke tempat lebih terang / dekat jendela.')
         : r.reason === 'blur' ? 'Gambar kurang tajam. Tahan HP lebih stabil & pastikan terang.'
