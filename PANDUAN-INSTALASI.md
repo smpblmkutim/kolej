@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.5.3
+SMP Budi Luhur Mandiri · versi 1.6.0
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -13,6 +13,24 @@ Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke fr
 
 ---
 
+## Yang baru di versi 1.6.0 — scan acak (urutan bebas)
+
+Lembar jawaban tidak perlu lagi diurutkan sesuai daftar siswa. Di layar scan ada pilihan mode:
+
+| Mode | Cara kerja |
+|---|---|
+| **Urut per siswa** | Seperti sebelumnya: siswa dipilih dulu, lalu lembarnya di-scan, lalu lanjut ke siswa berikutnya. |
+| **Acak / bebas** | Scan lembar **mana saja** dari tumpukan. Setelah terbaca, muncul **"Lembar ini milik siapa?"** berisi potongan nama yang ditulis siswa di lembar, nilai sementara, dan daftar siswa (yang **belum di-scan** di atas, bisa dicari). Ketuk namanya, hasil langsung tersimpan. |
+
+- Pilihan mode **diingat** untuk scan berikutnya.
+- Memilih siswa yang **sudah punya nilai** → diminta konfirmasi *timpa*.
+- Salah lembar / batal → ketuk ✕ atau tombol back HP, hasil **tidak disimpan** dan kamera siap lagi.
+- Mengetuk nama siswa tertentu di halaman Scan tetap membuka mode urut untuk siswa itu.
+
+**Memperbarui:** cukup frontend (ZIP baru → `git add .` → `git commit -m "Kolej 1.6.0"` → `git push`). URL server sudah terisi; backend tidak berubah.
+
+---
+
 ## Yang baru di versi 1.5.3 — kamera lebih tangguh (Huawei, dll.)
 
 Perbaikan untuk pesan **"Kamera tidak dapat dibuka: Could not start video source"** yang muncul di sebagian HP (mis. Huawei) setelah versi 1.5.1.
@@ -22,7 +40,7 @@ Perbaikan untuk pesan **"Kamera tidak dapat dibuka: Could not start video source
 - **Tanpa syarat resolusi** bila resolusi tinggi ditolak HP.
 - **Tombol "Coba Lagi"** di layar scan bila kamera tetap gagal (mis. sedang dipakai aplikasi lain). Tombol ini juga mengembalikan ke kamera bawaan.
 
-**Memperbarui:** cukup frontend (ZIP baru → isi `GAS_URL` → `git add .` → `git commit -m "Kolej 1.5.3"` → `git push`).
+**Memperbarui:** cukup frontend (ZIP baru → `git add .` → `git commit -m "Kolej 1.5.3"` → `git push`). Mulai paket ini, `js/config.js` **sudah berisi URL server SMP Budi Luhur Mandiri**, jadi tidak perlu diisi ulang. Ganti hanya bila backend di-*deploy* ulang sebagai *New deployment* (URL berubah).
 
 ---
 

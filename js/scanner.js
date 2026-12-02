@@ -337,6 +337,14 @@ function cropQuestion(warpedImg, res, q) {
   const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(tmp, x0, y0, w, h, 0, 0, w * 2, h * 2);
   return c.toDataURL('image/jpeg', 0.85);
 }
+/** Potongan kepala lembar (Nama, No. Peserta, Kelas, Mapel) dari citra yang sudah diluruskan — untuk mode acak. */
+function cropHeader(warpedImg) {
+  const S = 5, x0 = 9 * S, y0 = 20 * S, w = 118 * S, h = 26 * S;       // koordinat lembar (mm) × 5 px/mm
+  const tmp = document.createElement('canvas'); tmp.width = warpedImg.width; tmp.height = warpedImg.height; tmp.getContext('2d').putImageData(warpedImg, 0, 0);
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.filter = 'contrast(1.2)'; g.drawImage(tmp, x0, y0, w, h, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.85);
+}
 function compressSheet(warpedImg, maxW = 900, q = 0.62) {
   const tmp = document.createElement('canvas'); tmp.width = warpedImg.width; tmp.height = warpedImg.height; tmp.getContext('2d').putImageData(warpedImg, 0, 0);
   const k = Math.min(1, maxW / warpedImg.width), c = document.createElement('canvas'); c.width = Math.round(warpedImg.width * k); c.height = Math.round(warpedImg.height * k);
