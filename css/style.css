@@ -416,3 +416,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 .rbtn.pulse { animation: pulse 1.2s ease-in-out infinite; background: rgba(250,204,21,.35); }
 @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(250,204,21,.25); } }
+
+/* v1.6.3 — Nilai tertinggi & terendah */
+.rank-grid { display: grid; gap: 16px; }
+@media (min-width: 720px) { .rank-grid { grid-template-columns: 1fr 1fr; } }
+.rank-grid h3, .card-h h3 { display: flex; align-items: center; gap: 8px; }
+.li.rank .rk { width: 38px; flex: none; text-align: center; font: 800 15px var(--font-h); color: var(--muted); }
+.li.rank.top .rk { font-size: 22px; }
+.score-pill.low { color: var(--bad-ink); }
+.li.rank.top .score-pill { color: var(--ok-ink); }

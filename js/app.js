@@ -1070,10 +1070,19 @@ function renderRingkasan(B, rows, f) {
   const items = f.mapel ? itemStats(rows) : [];
   const worst = items.filter(o => o.salah > 0).sort((a, b) => b.ps - a.ps).slice(0, 10), best = items.filter(o => o.benar > 0).sort((a, b) => b.pb - a.pb).slice(0, 10);
   const maxBar = 100;
+  // peringkat: tertinggi & terendah (maks. 3 masing-masing, tidak tumpang tindih)
+  const urut = rows.slice().sort((a, b) => b.nilai - a.nilai || a.nama.localeCompare(b.nama, 'id'));
+  const top = urut.slice(0, Math.min(3, n)), low = n > top.length ? urut.slice(Math.max(top.length, n - 3)).reverse() : [];
+  const sama = (list, v) => rows.filter(r => r.nilai === v).length - list.filter(r => r.nilai === v).length;
+  const pr = (r, i, kind) => `<button class="li rank ${kind}" data-hid="${esc(r.id)}"><span class="rk">${(k => kind === 'top' && k <= 3 ? ['🥇', '🥈', '🥉'][k - 1] : '#' + k)(1 + rows.filter(x => x.nilai > r.nilai).length)}</span><div class="grow"><div class="nm ellip">${esc(r.nama)}</div><div class="sub">Kelas ${esc(kelasNama(r.kelas))}${f.mapel ? '' : ' · ' + esc(mapelNama(r.mapel))} · <span class="tnum">${r.b} benar</span></div></div><span class="score-pill ${r.nilai >= kkmOf(r.mapel) ? '' : 'low'}">${fmt.num(r.nilai)}</span></button>`;
+  const rankCard = n ? `<div class="card" style="margin-top:12px"><div class="card-h"><div><h3>${ic('trophy')} Nilai Tertinggi & Terendah</h3><p class="muted small">${f.mapel ? esc(mapelNama(f.mapel)) : 'Semua mapel'}${f.kelas ? ' · Kelas ' + esc(kelasNama(f.kelas)) : ''} · ketuk nama untuk detail</p></div></div>
+      <div class="rank-grid"><div><p class="label-sm" style="margin-bottom:6px;color:var(--ok-ink)">${ic('trending-up', 'sm')} Tertinggi</p><div class="list">${top.map((r, i) => pr(r, i, 'top')).join('')}</div>${sama(top, top[0].nilai) > 0 ? `<p class="muted small" style="margin-top:6px">+${sama(top, top[0].nilai)} siswa lain juga bernilai ${fmt.num(top[0].nilai)}</p>` : ''}</div>
+      ${low.length ? `<div><p class="label-sm" style="margin-bottom:6px;color:var(--bad-ink)">${ic('trending-down', 'sm')} Terendah</p><div class="list">${low.map((r, i) => pr(r, i, 'low')).join('')}</div>${sama(low, low[0].nilai) > 0 ? `<p class="muted small" style="margin-top:6px">+${sama(low, low[0].nilai)} siswa lain juga bernilai ${fmt.num(low[0].nilai)}</p>` : ''}</div>` : ''}</div></div>` : '';
   B.innerHTML = `<div class="stats">
       <div class="stat"><div class="ic">${ic('clipboard-check')}</div><div class="muted small">Lembar Terkoreksi</div><div class="v">${n}</div></div>
       <div class="stat"><div class="ic" style="background:var(--accent-soft);color:var(--accent-ink)">${ic('trending-up')}</div><div class="muted small">Rata-rata Nilai</div><div class="v">${fmt.num(avg)}</div><div class="small" style="color:${avg >= kkm ? 'var(--ok-ink)' : 'var(--bad-ink)'}">${f.mapel ? 'KKM ' + kkm : 'KKM per mapel'} · tuntas ${tuntas}/${n}${n ? ' (' + Math.round(tuntas / n * 100) + '%)' : ''}</div></div>
       <div class="stat"><div class="ic" style="background:var(--warn-soft);color:var(--warn-ink)">${ic('triangle-alert')}</div><div class="muted small">Perlu Dicek</div><div class="v">${cek}</div>${cek ? '<a class="small" href="#/hasil/daftar" id="go-cek">Lihat daftar →</a>' : '<div class="small muted">Semua jelas</div>'}</div></div>
+    ${rankCard}
     <div class="card" style="margin-top:12px"><div class="card-h"><div><h3>Rata-rata Nilai per Kelas</h3><p class="muted small">${f.mapel ? esc(mapelNama(f.mapel)) + ' · garis putus = KKM ' + kkm : 'Semua mapel · garis putus = KKM bawaan ' + kkm}</p></div><button class="btn-icon solid" data-tbl="t1" aria-label="Tampilkan tabel">${ic('table')}</button></div>
       ${kelasAvg.length ? `<div class="vbars">${kelasAvg.map(x => `<div class="vbar ${x.avg < kkm ? 'low' : ''}" title="Kelas ${esc(x.nama)}: ${fmt.num(x.avg)}"><b>${x.avg < kkm ? '! ' : ''}${fmt.num(x.avg)}</b><i style="height:${Math.max(4, x.avg / maxBar * 130)}px"></i><span>${esc(x.nama)}</span></div>`).join('')}
         <div class="kkm-line" style="bottom:${24 + kkm / maxBar * 130}px"><span>KKM ${kkm}</span></div></div>
@@ -1090,6 +1099,7 @@ function renderRingkasan(B, rows, f) {
   $$('[data-tbl]', B).forEach(b => b.onclick = () => { const t = $('#' + b.dataset.tbl, B); t.hidden = !t.hidden; });
   $$('.hbar', B).forEach(h => h.onclick = () => itemDetail(items.find(o => o.q === +h.dataset.q), rows));
   $('#r-exp', B).onclick = () => exportMenu(rows, f);
+  $$('[data-hid]', B).forEach(b => b.onclick = () => openHasilDetail(b.dataset.hid, {}));
   const gc = $('#go-cek', B); if (gc) gc.onclick = () => Store.set('hStatus', 'cek');
 }
 const hbar = (o, cls) => `<div class="hbar ${cls}" data-q="${o.q}"><div class="top"><span class="q">No. ${String(o.q).padStart(2, '0')}</span><span class="muted">kunci ${o.key}</span><span class="pct">${fmt.num(cls === 'bad' ? o.ps : o.pb, 0)}% <span class="muted" style="font-weight:400">(${cls === 'bad' ? o.salah : o.benar} siswa)</span></span></div><div class="bar"><i style="width:${cls === 'bad' ? o.ps : o.pb}%"></i></div></div>`;

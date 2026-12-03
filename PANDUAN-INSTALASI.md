@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.2
+SMP Budi Luhur Mandiri · versi 1.6.3
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,18 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.3 — nilai tertinggi & terendah
+
+Menu **Hasil → Ringkasan** (dan Dashboard admin) kini punya kartu **Nilai Tertinggi & Terendah**:
+- **Tertinggi:** 3 siswa teratas dengan medali 🥇🥈🥉. Nilai sama mendapat peringkat sama.
+- **Terendah:** 3 siswa terbawah beserta peringkatnya (mis. #28). Nilai di bawah KKM berwarna merah.
+- Bila ada siswa lain dengan nilai yang sama, muncul keterangan "+N siswa lain juga bernilai …".
+- Mengikuti filter ujian, mapel, dan kelas di atasnya. Ketuk nama untuk membuka detail hasil siswa.
+
+**Memperbarui:** cukup frontend (ZIP → `git add .` → `git commit -m "Kolej 1.6.3"` → `git push`).
 
 ---
 
