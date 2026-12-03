@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.3
+SMP Budi Luhur Mandiri · versi 1.6.4
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,14 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.4
+
+- Perbaikan tampilan kartu **Nilai Tertinggi & Terendah** di HP: nama siswa yang panjang kini turun ke baris kedua dan nilai tidak lagi terpotong di sisi kanan layar.
+
+**Memperbarui:** cukup frontend (ZIP → `git add .` → `git commit -m "Kolej 1.6.4"` → `git push`).
 
 ---
 

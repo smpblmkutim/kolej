@@ -418,8 +418,11 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 @keyframes pulse { 50% { box-shadow: 0 0 0 8px rgba(250,204,21,.25); } }
 
 /* v1.6.3 — Nilai tertinggi & terendah */
-.rank-grid { display: grid; gap: 16px; }
-@media (min-width: 720px) { .rank-grid { grid-template-columns: 1fr 1fr; } }
+.rank-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.rank-grid > div, .li.rank .grow { min-width: 0; }
+.li.rank .nm { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; overflow-wrap: anywhere; }
+.li.rank .score-pill { flex: none; min-width: 44px; }
+@media (min-width: 720px) { .rank-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .rank-grid h3, .card-h h3 { display: flex; align-items: center; gap: 8px; }
 .li.rank .rk { width: 38px; flex: none; text-align: center; font: 800 15px var(--font-h); color: var(--muted); }
 .li.rank.top .rk { font-size: 22px; }
