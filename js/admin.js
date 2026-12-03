@@ -366,6 +366,8 @@ registerPage('pengaturan', {
         ${fieldHtml('Nama sekolah', `<input class="input" id="p-sek" value="${esc(S.nama_sekolah)}">`)}
         ${fieldHtml('Ujian aktif', `<input class="input" id="p-ujian" value="${esc(S.ujian_aktif)}" placeholder="mis. PAS Genap 2025/2026">`)}
         <p class="muted small" style="margin:-6px 0 12px">Mengganti ujian aktif = kunci & hasil baru terpisah. Hasil ujian lama tetap tersimpan sebagai arsip (bisa dipilih di filter Hasil).</p>
+        ${fieldHtml('Batas bawah nilai (opsional)', `<input class="input tnum" id="p-bb" inputmode="decimal" placeholder="mis. 40 — kosongkan bila tidak dipakai" value="${esc(S.batas_bawah || '')}">`)}
+        <p class="muted small" style="margin:-6px 0 12px">Siswa dengan nilai <b>di bawah</b> angka ini diberi tanda ${ic('flag', 'sm')} merah di daftar nilai, detail, ringkasan, dan file Excel/PDF.</p>
         <div class="grid2">${fieldHtml('KKM bawaan', `<input class="input tnum" id="p-kkm" inputmode="numeric" value="${esc(S.kkm)}">`)}${fieldHtml('Simpan foto bukti', `<div class="seg" id="p-foto"><button data-v="Ya" class="${S.simpan_foto === 'Ya' ? 'on' : ''}">Ya</button><button data-v="Tidak" class="${S.simpan_foto !== 'Ya' ? 'on' : ''}">Tidak</button></div>`)}</div>
         ${fieldHtml('Sensitivitas pembacaan tanda X', `<div class="seg" id="p-sens">${['rendah', 'sedang', 'tinggi'].map(v => `<button data-v="${v}" class="${S.sensitivitas === v ? 'on' : ''}">${v[0].toUpperCase() + v.slice(1)}</button>`).join('')}</div>`)}
         <p class="muted small">Tinggi = tanda tipis lebih mudah terbaca (risiko bekas hapusan terbaca). Rendah = hanya tanda tegas yang dihitung.</p></div>
@@ -406,8 +408,11 @@ registerPage('pengaturan', {
         S.nama_sekolah = $('#p-sek', el).value.trim(); S.ujian_aktif = $('#p-ujian', el).value.trim(); S.kkm = $('#p-kkm', el).value.trim();
         if (!S.nama_sekolah || !S.ujian_aktif) return toast('Nama sekolah & ujian aktif wajib diisi.', 'warn');
         if (!(Number(S.kkm) >= 0 && Number(S.kkm) <= 100)) return toast('KKM harus 0–100.', 'warn');
+        S.batas_bawah = $('#p-bb', el).value.trim().replace(',', '.');
+        if (S.batas_bawah !== '' && !(Number(S.batas_bawah) >= 0 && Number(S.batas_bawah) <= 100)) return toast('Batas bawah nilai harus angka 0–100 (atau dikosongkan).', 'warn');
+        if (S.batas_bawah !== '') S.batas_bawah = String(Number(S.batas_bawah));
         if (S.ujian_aktif !== s.ujian_aktif && !(await confirmDlg({ title: 'Ganti ujian aktif?', html: `Dari <b>${esc(s.ujian_aktif)}</b> ke <b>${esc(S.ujian_aktif)}</b>. Guru perlu mengisi kunci jawaban baru untuk ujian ini. Hasil lama tetap aman sebagai arsip.`, ok: 'Ya, ganti' }))) return;
-        const data = { nama_sekolah: S.nama_sekolah, ujian_aktif: S.ujian_aktif, kkm: S.kkm, simpan_foto: S.simpan_foto, sensitivitas: S.sensitivitas, warna_utama: S.warna_utama, warna_aksen: S.warna_aksen, tema_bawaan: S.tema_bawaan };
+        const data = { nama_sekolah: S.nama_sekolah, ujian_aktif: S.ujian_aktif, kkm: S.kkm, batas_bawah: S.batas_bawah, simpan_foto: S.simpan_foto, sensitivitas: S.sensitivitas, warna_utama: S.warna_utama, warna_aksen: S.warna_aksen, tema_bawaan: S.tema_bawaan };
         if (S.ujian_aktif !== s.ujian_aktif) {                 // ganti ujian aktif: daftar kunci & hasil berubah → tunggu server (1 panggilan, data ikut)
           const res = await api('settingsSave', data, { boot: true });
           if (!res.success) return toast(res.message, 'bad');

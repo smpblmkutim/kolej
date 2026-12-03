@@ -31,6 +31,10 @@ function buildMaps() {
 const mapelNama = id => (AppState.maps.mapel.get(id) || {}).nama || id;
 /** KKM mapel; bila belum diatur → KKM bawaan dari Pengaturan. */
 function kkmDefault() { return Number(AppState.boot.settings.kkm) || 75; }
+/** Batas bawah nilai (diatur admin di Pengaturan). null = tidak dipakai. */
+function batasBawah() { const v = String(AppState.boot.settings.batas_bawah ?? '').trim(); return v !== '' && !isNaN(Number(v)) ? Number(v) : null; }
+function diBawah(nilai) { const b = batasBawah(); return b != null && Number(nilai) < b; }
+const chipBawah = (nilai, kecil) => diBawah(nilai) ? `<span class="chip bad${kecil ? ' sm' : ''}">${ic('flag', 'sm')} Di bawah ${fmt.num(batasBawah())}</span>` : '';
 function kkmOf(mapel) { const m = AppState.maps.mapel.get(mapel); return m && m.kkm !== '' && !isNaN(Number(m.kkm)) ? Number(m.kkm) : kkmDefault(); }
 const kelasNama = id => (AppState.maps.kelas.get(id) || {}).nama || id;
 /* Tingkat kelas 1–12: SD (1–6), SMP (7–9), SMA/SMK (10–12) */
@@ -931,7 +935,7 @@ function showScanResult(R) {
       <div class="card" style="margin-top:12px"><div class="row" style="gap:14px"><span class="avatar" style="width:56px;height:56px;font-size:18px">${esc(fmt.initials(s.nama))}</span>
         <div class="grow"><h2 class="ellip">${esc(s.nama)}</h2><div class="muted small mono">NISN ${esc(s.nisn)} · ${esc(mapelNama(sesi.mapel))}</div>
         <div class="row" style="gap:6px;margin-top:6px"><span class="chip">Kelas ${esc(kelasNama(sesi.kelas))}</span><span class="chip out">${ic('history')} ${fmt.time(new Date())}</span></div></div></div></div>
-      <div class="card"><div class="row between"><h3>Ringkasan Nilai</h3><span class="chip ${sc.nilai >= kkm ? 'a' : 'bad'}">${ic(sc.nilai >= kkm ? 'circle-check' : 'circle-x')} KKM ${kkm} (${sc.nilai >= kkm ? 'Lulus' : 'Belum'})</span></div>
+      <div class="card"><div class="row between"><h3>Ringkasan Nilai</h3><span class="chip ${sc.nilai >= kkm ? 'a' : 'bad'}">${ic(sc.nilai >= kkm ? 'circle-check' : 'circle-x')} KKM ${kkm} (${sc.nilai >= kkm ? 'Lulus' : 'Belum'})</span></div>${diBawah(sc.nilai) ? `<div class="bawah-note">${ic('flag', 'sm')} Nilai di bawah batas bawah ${fmt.num(batasBawah())}</div>` : ''}
         ${ringHtml(sc.nilai)}
         <div class="counts"><div style="background:var(--accent-soft);color:var(--accent-ink)">${ic('circle-check')}<div><b class="tnum">${sc.benar}</b>Benar</div></div>
           <div style="background:var(--bad-soft);color:var(--bad-ink)">${ic('circle-x')}<div><b class="tnum">${sc.salah}</b>Salah</div></div>
@@ -1074,14 +1078,15 @@ function renderRingkasan(B, rows, f) {
   const urut = rows.slice().sort((a, b) => b.nilai - a.nilai || a.nama.localeCompare(b.nama, 'id'));
   const top = urut.slice(0, Math.min(3, n)), low = n > top.length ? urut.slice(Math.max(top.length, n - 3)).reverse() : [];
   const sama = (list, v) => rows.filter(r => r.nilai === v).length - list.filter(r => r.nilai === v).length;
-  const pr = (r, i, kind) => `<button class="li rank ${kind}" data-hid="${esc(r.id)}"><span class="rk">${(k => kind === 'top' && k <= 3 ? ['🥇', '🥈', '🥉'][k - 1] : '#' + k)(1 + rows.filter(x => x.nilai > r.nilai).length)}</span><div class="grow"><div class="nm ellip">${esc(r.nama)}</div><div class="sub">Kelas ${esc(kelasNama(r.kelas))}${f.mapel ? '' : ' · ' + esc(mapelNama(r.mapel))} · <span class="tnum">${r.b} benar</span></div></div><span class="score-pill ${r.nilai >= kkmOf(r.mapel) ? '' : 'low'}">${fmt.num(r.nilai)}</span></button>`;
+  const pr = (r, i, kind) => `<button class="li rank ${kind}" data-hid="${esc(r.id)}"><span class="rk">${(k => kind === 'top' && k <= 3 ? ['🥇', '🥈', '🥉'][k - 1] : '#' + k)(1 + rows.filter(x => x.nilai > r.nilai).length)}</span><div class="grow"><div class="nm ellip">${esc(r.nama)}</div><div class="sub">Kelas ${esc(kelasNama(r.kelas))}${f.mapel ? '' : ' · ' + esc(mapelNama(r.mapel))} · <span class="tnum">${r.b} benar</span></div>${chipBawah(r.nilai, 1) ? '<div style="margin-top:4px">' + chipBawah(r.nilai, 1) + '</div>' : ''}</div><span class="score-pill ${r.nilai >= kkmOf(r.mapel) ? '' : 'low'}">${fmt.num(r.nilai)}</span></button>`;
   const rankCard = n ? `<div class="card" style="margin-top:12px"><div class="card-h"><div><h3>${ic('trophy')} Nilai Tertinggi & Terendah</h3><p class="muted small">${f.mapel ? esc(mapelNama(f.mapel)) : 'Semua mapel'}${f.kelas ? ' · Kelas ' + esc(kelasNama(f.kelas)) : ''} · ketuk nama untuk detail</p></div></div>
       <div class="rank-grid"><div><p class="label-sm" style="margin-bottom:6px;color:var(--ok-ink)">${ic('trending-up', 'sm')} Tertinggi</p><div class="list">${top.map((r, i) => pr(r, i, 'top')).join('')}</div>${sama(top, top[0].nilai) > 0 ? `<p class="muted small" style="margin-top:6px">+${sama(top, top[0].nilai)} siswa lain juga bernilai ${fmt.num(top[0].nilai)}</p>` : ''}</div>
       ${low.length ? `<div><p class="label-sm" style="margin-bottom:6px;color:var(--bad-ink)">${ic('trending-down', 'sm')} Terendah</p><div class="list">${low.map((r, i) => pr(r, i, 'low')).join('')}</div>${sama(low, low[0].nilai) > 0 ? `<p class="muted small" style="margin-top:6px">+${sama(low, low[0].nilai)} siswa lain juga bernilai ${fmt.num(low[0].nilai)}</p>` : ''}</div>` : ''}</div></div>` : '';
   B.innerHTML = `<div class="stats">
       <div class="stat"><div class="ic">${ic('clipboard-check')}</div><div class="muted small">Lembar Terkoreksi</div><div class="v">${n}</div></div>
       <div class="stat"><div class="ic" style="background:var(--accent-soft);color:var(--accent-ink)">${ic('trending-up')}</div><div class="muted small">Rata-rata Nilai</div><div class="v">${fmt.num(avg)}</div><div class="small" style="color:${avg >= kkm ? 'var(--ok-ink)' : 'var(--bad-ink)'}">${f.mapel ? 'KKM ' + kkm : 'KKM per mapel'} · tuntas ${tuntas}/${n}${n ? ' (' + Math.round(tuntas / n * 100) + '%)' : ''}</div></div>
-      <div class="stat"><div class="ic" style="background:var(--warn-soft);color:var(--warn-ink)">${ic('triangle-alert')}</div><div class="muted small">Perlu Dicek</div><div class="v">${cek}</div>${cek ? '<a class="small" href="#/hasil/daftar" id="go-cek">Lihat daftar →</a>' : '<div class="small muted">Semua jelas</div>'}</div></div>
+      <div class="stat"><div class="ic" style="background:var(--warn-soft);color:var(--warn-ink)">${ic('triangle-alert')}</div><div class="muted small">Perlu Dicek</div><div class="v">${cek}</div>${cek ? '<a class="small" href="#/hasil/daftar" id="go-cek">Lihat daftar →</a>' : '<div class="small muted">Semua jelas</div>'}</div>
+      ${batasBawah() != null ? `<div class="stat"><div class="ic" style="background:var(--bad-soft);color:var(--bad-ink)">${ic('flag')}</div><div class="muted small">Di Bawah ${fmt.num(batasBawah())}</div><div class="v" style="${rows.some(r => diBawah(r.nilai)) ? 'color:var(--bad-ink)' : ''}">${rows.filter(r => diBawah(r.nilai)).length}</div>${rows.some(r => diBawah(r.nilai)) ? '<a class="small" href="#/hasil/daftar" id="go-bawah">Lihat siswa →</a>' : '<div class="small muted">Tidak ada</div>'}</div>` : ''}</div>
     ${rankCard}
     <div class="card" style="margin-top:12px"><div class="card-h"><div><h3>Rata-rata Nilai per Kelas</h3><p class="muted small">${f.mapel ? esc(mapelNama(f.mapel)) + ' · garis putus = KKM ' + kkm : 'Semua mapel · garis putus = KKM bawaan ' + kkm}</p></div><button class="btn-icon solid" data-tbl="t1" aria-label="Tampilkan tabel">${ic('table')}</button></div>
       ${kelasAvg.length ? `<div class="vbars">${kelasAvg.map(x => `<div class="vbar ${x.avg < kkm ? 'low' : ''}" title="Kelas ${esc(x.nama)}: ${fmt.num(x.avg)}"><b>${x.avg < kkm ? '! ' : ''}${fmt.num(x.avg)}</b><i style="height:${Math.max(4, x.avg / maxBar * 130)}px"></i><span>${esc(x.nama)}</span></div>`).join('')}
@@ -1101,6 +1106,7 @@ function renderRingkasan(B, rows, f) {
   $('#r-exp', B).onclick = () => exportMenu(rows, f);
   $$('[data-hid]', B).forEach(b => b.onclick = () => openHasilDetail(b.dataset.hid, {}));
   const gc = $('#go-cek', B); if (gc) gc.onclick = () => Store.set('hStatus', 'cek');
+  const gb = $('#go-bawah', B); if (gb) gb.onclick = () => Store.set('hStatus', 'bawah');
 }
 const hbar = (o, cls) => `<div class="hbar ${cls}" data-q="${o.q}"><div class="top"><span class="q">No. ${String(o.q).padStart(2, '0')}</span><span class="muted">kunci ${o.key}</span><span class="pct">${fmt.num(cls === 'bad' ? o.ps : o.pb, 0)}% <span class="muted" style="font-weight:400">(${cls === 'bad' ? o.salah : o.benar} siswa)</span></span></div><div class="bar"><i style="width:${cls === 'bad' ? o.ps : o.pb}%"></i></div></div>`;
 const tableHtml = (h, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => '<tr>' + r.map(v => `<td class="${typeof v === 'number' || /^[\d.,%]+$/.test(v) ? 'n' : ''}">${esc(v)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
@@ -1117,17 +1123,17 @@ function itemDetail(o, rows) {
 
 function renderDaftar(B, rows, f, st) {
   if (Store.get('hStatus', null)) { st.status = Store.get('hStatus'); Store.del('hStatus'); }
-  const list = rows.filter(r => (st.status === 'semua' || (st.status === 'cek' ? r.status === 'Perlu dicek' : st.status === 'manual' ? r.status === 'Dikoreksi manual' : r.status === 'OK')) && (!st.q || r.nama.toLowerCase().includes(st.q) || r.nisn.includes(st.q)))
+  const list = rows.filter(r => (st.status === 'semua' || (st.status === 'bawah' ? diBawah(r.nilai) : st.status === 'cek' ? r.status === 'Perlu dicek' : st.status === 'manual' ? r.status === 'Dikoreksi manual' : r.status === 'OK')) && (!st.q || r.nama.toLowerCase().includes(st.q) || r.nisn.includes(st.q)))
     .sort((a, b) => kelasNama(a.kelas).localeCompare(kelasNama(b.kelas), 'id', { numeric: true }) || a.nama.localeCompare(b.nama));
   const pend = (AppState.pending || []).filter(x => x.action === 'hasilSave').length;
   const chip = s => s === 'Perlu dicek' ? `<span class="chip warn">${ic('triangle-alert')} Perlu dicek</span>` : s === 'Dikoreksi manual' ? `<span class="chip p">${ic('pencil')} Manual</span>` : `<span class="chip ok">${ic('check')} OK</span>`;
   B.innerHTML = `${pend ? `<div class="info" style="margin-bottom:10px">${ic('cloud-upload')}<div>${pend} hasil scan sedang dikirim dari HP ini dan akan muncul setelah terkirim.</div></div>` : ''}
     <div class="toolbar"><div class="input-wrap">${ic('search')}<input class="input" id="d-q" placeholder="Cari nama atau NISN…" value="${esc(st.q)}"></div>
       <button class="btn btn-soft" id="d-exp">${ic('download')} <span>Unduh Excel/PDF</span></button></div>
-    <div class="chips" style="margin-bottom:12px">${[['semua', 'Semua', rows.length], ['ok', 'OK', rows.filter(r => r.status === 'OK').length], ['cek', 'Perlu dicek', rows.filter(r => r.status === 'Perlu dicek').length], ['manual', 'Dikoreksi manual', rows.filter(r => r.status === 'Dikoreksi manual').length]].map(([k, t, n]) => `<button class="chip pick ${st.status === k ? 'on' : ''}" data-s="${k}">${t} <span class="tnum" style="opacity:.7">${n}</span></button>`).join('')}</div>
-    <div class="hide-desk list">${list.map(r => `<button class="li" data-id="${esc(r.id)}"><span class="avatar sm">${esc(fmt.initials(r.nama))}</span><div class="grow"><div class="nm ellip">${esc(r.nama)}</div><div class="sub">${esc(kelasNama(r.kelas))} · ${esc(mapelNama(r.mapel))} · <span class="tnum">${r.b}B ${r.s}S ${r.k}K</span></div><div style="margin-top:4px">${chip(r.status)}</div></div><span class="score-pill" style="font-size:20px">${fmt.num(r.nilai)}</span></button>`).join('') || `<div class="empty">${ic('clipboard-check')}<h3>Belum ada hasil</h3><p>Hasil scan untuk filter ini akan muncul di sini.</p></div>`}</div>
+    <div class="chips" style="margin-bottom:12px">${[['semua', 'Semua', rows.length], ['ok', 'OK', rows.filter(r => r.status === 'OK').length], ['cek', 'Perlu dicek', rows.filter(r => r.status === 'Perlu dicek').length], ['manual', 'Dikoreksi manual', rows.filter(r => r.status === 'Dikoreksi manual').length]].concat(batasBawah() != null ? [['bawah', 'Di bawah ' + fmt.num(batasBawah()), rows.filter(r => diBawah(r.nilai)).length]] : []).map(([k, t, n]) => `<button class="chip pick ${st.status === k ? 'on' : ''}" data-s="${k}">${t} <span class="tnum" style="opacity:.7">${n}</span></button>`).join('')}</div>
+    <div class="hide-desk list">${list.map(r => `<button class="li" data-id="${esc(r.id)}"><span class="avatar sm">${esc(fmt.initials(r.nama))}</span><div class="grow"><div class="nm ellip">${esc(r.nama)}</div><div class="sub">${esc(kelasNama(r.kelas))} · ${esc(mapelNama(r.mapel))} · <span class="tnum">${r.b}B ${r.s}S ${r.k}K</span></div><div class="chips" style="margin-top:4px;gap:6px">${chip(r.status)}${chipBawah(r.nilai)}</div></div><span class="score-pill ${diBawah(r.nilai) ? 'low' : ''}" style="font-size:20px">${fmt.num(r.nilai)}</span></button>`).join('') || `<div class="empty">${ic('clipboard-check')}<h3>Belum ada hasil</h3><p>Hasil scan untuk filter ini akan muncul di sini.</p></div>`}</div>
     <div class="hide-mob tbl-wrap"><table class="tbl"><thead><tr><th>Nama</th><th>NISN</th><th>Kelas</th><th>Mapel</th><th class="n">Benar</th><th class="n">Salah</th><th class="n">Kosong</th><th class="n">Nilai</th><th>Status</th><th>Waktu</th></tr></thead>
-      <tbody>${list.map(r => `<tr data-id="${esc(r.id)}" style="cursor:pointer"><td><b>${esc(r.nama)}</b></td><td class="mono">${esc(r.nisn)}</td><td>${esc(kelasNama(r.kelas))}</td><td>${esc(mapelNama(r.mapel))}</td><td class="n">${r.b}</td><td class="n">${r.s}</td><td class="n">${r.k}</td><td class="n"><b>${fmt.num(r.nilai)}</b></td><td>${chip(r.status)}</td><td class="muted small">${fmt.dt(r.waktu)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted" style="text-align:center;padding:30px">Belum ada hasil.</td></tr>'}</tbody></table></div>`;
+      <tbody>${list.map(r => `<tr data-id="${esc(r.id)}" style="cursor:pointer" class="${diBawah(r.nilai) ? 'row-bawah' : ''}"><td><b>${esc(r.nama)}</b></td><td class="mono">${esc(r.nisn)}</td><td>${esc(kelasNama(r.kelas))}</td><td>${esc(mapelNama(r.mapel))}</td><td class="n">${r.b}</td><td class="n">${r.s}</td><td class="n">${r.k}</td><td class="n"><b>${fmt.num(r.nilai)}</b></td><td><div class="chips" style="gap:6px">${chip(r.status)}${chipBawah(r.nilai)}</div></td><td class="muted small">${fmt.dt(r.waktu)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted" style="text-align:center;padding:30px">Belum ada hasil.</td></tr>'}</tbody></table></div>`;
   const qi = $('#d-q', B); qi.oninput = e => { const pos = e.target.selectionStart; st.set('q', e.target.value.toLowerCase()); const i = $('#d-q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } };
   $$('[data-s]', B).forEach(b => b.onclick = () => st.set('status', b.dataset.s));
   $$('[data-id]', B).forEach(b => b.onclick = () => openHasilDetail(b.dataset.id, { row: rows.find(r => r.id === b.dataset.id) }));
@@ -1163,7 +1169,7 @@ async function openHasilDetail(id, opt = {}) {
       <div class="content" style="max-width:640px">
       <div class="card"><div class="row" style="gap:14px"><span class="avatar" style="width:56px;height:56px">${esc(fmt.initials(r.nama))}</span><div class="grow"><h2 class="ellip">${esc(r.nama)}</h2><div class="muted small mono">NISN ${esc(r.nisn)}</div>
         <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><span class="chip">${esc(r.status)}</span><span class="chip out">${ic('history')} ${fmt.dt(r.waktu)}</span>${r.oleh ? `<span class="chip out">${esc(r.oleh)}</span>` : ''}</div></div></div></div>
-      <div class="card"><div class="row between"><h3>Nilai</h3><span class="chip ${r.nilai >= kkm ? 'a' : 'bad'}">KKM ${kkm} (${r.nilai >= kkm ? 'Lulus' : 'Belum'})</span></div>${ringHtml(r.nilai)}
+      <div class="card"><div class="row between"><h3>Nilai</h3><span class="chip ${r.nilai >= kkm ? 'a' : 'bad'}">KKM ${kkm} (${r.nilai >= kkm ? 'Lulus' : 'Belum'})</span></div>${diBawah(r.nilai) ? `<div class="bawah-note">${ic('flag', 'sm')} Nilai di bawah batas bawah ${fmt.num(batasBawah())}</div>` : ''}${ringHtml(r.nilai)}
         <div class="counts"><div style="background:var(--accent-soft);color:var(--accent-ink)"><div><b>${r.b}</b>Benar</div></div><div style="background:var(--bad-soft);color:var(--bad-ink)"><div><b>${r.s}</b>Salah</div></div><div style="background:var(--surface-3)"><div><b>${r.k}</b>Kosong</div></div></div></div>
       <div class="card"><div class="row between"><h3>Peta Jawaban</h3><span class="muted small">ketuk soal untuk koreksi manual</span></div><div style="margin-top:12px">${answerMap(r.j || '', S.kunci)}</div></div>
       ${r.foto ? `<a class="btn btn-soft btn-block" href="${esc(r.foto)}" target="_blank" rel="noopener">${ic('image')} Buka Foto Bukti (Google Drive)</a>` : ''}
@@ -1230,8 +1236,14 @@ function exportMenu(rows, f) {
         <button class="btn btn-soft btn-sm" data-x="butir" ${f.mapel ? '' : 'disabled'}>${ic('file-spreadsheet', 'sm')} <span>Excel</span></button><button class="btn btn-soft btn-sm" data-p="butir" ${f.mapel ? '' : 'disabled'}>${ic('file-text', 'sm')} <span>PDF</span></button></div>
     </div>`);
   const build = kind => {
-    if (kind === 'nilai') return { title: 'Rekap Nilai', cols: ['No', 'NISN', 'Nama', 'Kelas', 'Mapel', 'Benar', 'Salah', 'Kosong', 'Nilai', 'KKM', 'Ketuntasan', 'Status'],
-      rows: rows.slice().sort((a, b) => kelasNama(a.kelas).localeCompare(kelasNama(b.kelas), 'id', { numeric: true }) || mapelNama(a.mapel).localeCompare(mapelNama(b.mapel)) || a.nama.localeCompare(b.nama)).map((r, i) => [i + 1, r.nisn, r.nama, kelasNama(r.kelas), mapelNama(r.mapel), r.b, r.s, r.k, r.nilai, kkmOf(r.mapel), r.nilai >= kkmOf(r.mapel) ? 'Tuntas' : 'Belum tuntas', r.status]) };
+    if (kind === 'nilai') {
+      const bb = batasBawah(), sorted = rows.slice().sort((a, b) => kelasNama(a.kelas).localeCompare(kelasNama(b.kelas), 'id', { numeric: true }) || mapelNama(a.mapel).localeCompare(mapelNama(b.mapel)) || a.nama.localeCompare(b.nama));
+      const cols = ['No', 'NISN', 'Nama', 'Kelas', 'Mapel', 'Benar', 'Salah', 'Kosong', 'Nilai', 'KKM', 'Ketuntasan', 'Status'].concat(bb != null ? ['Keterangan'] : []);
+      const n = sorted.filter(r => diBawah(r.nilai)).length;
+      return { title: 'Rekap Nilai', cols, markRows: sorted.map((r, i) => diBawah(r.nilai) ? i : -1).filter(i => i > -1),
+        note: bb != null ? `Batas bawah nilai: ${fmt.num(bb)} — ${n} siswa di bawah batas (baris berwarna merah${n ? '' : ', tidak ada'}).` : '',
+        rows: sorted.map((r, i) => [i + 1, r.nisn, r.nama, kelasNama(r.kelas), mapelNama(r.mapel), r.b, r.s, r.k, r.nilai, kkmOf(r.mapel), r.nilai >= kkmOf(r.mapel) ? 'Tuntas' : 'Belum tuntas', r.status].concat(bb != null ? [diBawah(r.nilai) ? 'DI BAWAH ' + fmt.num(bb) : ''] : [])) };
+    }
     if (kind === 'belum') {
       const out = [], done = {}; rows.forEach(r => done[r.sesi + '|' + r.nisn] = 1);
       (AppState.boot.sesi || []).filter(s => s.ujian === f.ujian && (!f.mapel || s.mapel === f.mapel) && (!f.kelas || s.kelas === f.kelas)).forEach(s => {
@@ -1250,9 +1262,13 @@ function exportMenu(rows, f) {
     if (!d.rows.length) return toast('Tidak ada data untuk diunduh.', 'warn');
     try {
       const X = await loadXLSX(), wb = X.utils.book_new();
-      const ws = X.utils.aoa_to_sheet([[d.title + ' — ' + AppState.boot.settings.nama_sekolah], [label], [], d.cols].concat(d.rows));
+      const ws = X.utils.aoa_to_sheet([[d.title + ' — ' + AppState.boot.settings.nama_sekolah], [label], [d.note || ''], d.cols].concat(d.rows));
       ws['!cols'] = d.cols.map((c, i) => ({ wch: Math.max(6, c.length + 2, ...d.rows.slice(0, 200).map(r => String(r[i] ?? '').length + 1)) }));
       X.utils.book_append_sheet(wb, ws, d.title.slice(0, 30));
+      if (b.dataset.x === 'nilai' && batasBawah() != null) {   // lembar tambahan: daftar siswa di bawah batas bawah
+        const bw = d.rows.filter((r, i) => d.markRows.includes(i)).map((r, i) => [i + 1, r[1], r[2], r[3], r[4], r[8]]);
+        X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet([['Siswa dengan nilai di bawah ' + fmt.num(batasBawah())], [label], [], ['No', 'NISN', 'Nama', 'Kelas', 'Mapel', 'Nilai']].concat(bw.length ? bw : [['', '', 'Tidak ada siswa di bawah batas']])), 'Di Bawah ' + fmt.num(batasBawah()).replace(/[^\w]/g, '_'));
+      }
       if (b.dataset.x === 'nilai') {                    // lembar tambahan: jawaban per soal
         const S = sesiMapAll(), maxN = Math.max(0, ...rows.map(r => (S[r.sesi] || {}).n || 0));
         const head = ['NISN', 'Nama', 'Kelas', 'Mapel', 'Nilai'].concat(Array.from({ length: maxN }, (_, i) => String(i + 1)));
@@ -1265,7 +1281,7 @@ function exportMenu(rows, f) {
   $$('[data-p]', L.el).forEach(b => b.onclick = () => withBtn(b, async () => {
     const d = build(b.dataset.p);
     if (!d.rows.length) return toast('Tidak ada data untuk dicetak.', 'warn');
-    const res = await api('exportPdf', { title: d.title, subtitle: label, columns: d.cols, rows: d.rows, filename: fname(d.title) });
+    const res = await api('exportPdf', { title: d.title, subtitle: label, columns: d.cols, rows: d.rows, filename: fname(d.title), markRows: d.markRows || [], note: d.note || '' });
     if (!res.success) return toast(res.message, 'bad');
     downloadBlob(b64ToBlob(res.data.b64, 'application/pdf'), res.data.name); toast('File PDF diunduh.');
   }));

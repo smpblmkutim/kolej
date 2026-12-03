@@ -287,8 +287,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2364748B' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center; }
 
 /* ---------- Statistik ---------- */
-.stats { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); gap: 10px; overflow-x: auto; }
-@media (max-width: 560px) { .stats { grid-template-columns: repeat(3, 160px); } }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card); padding: 14px; }
 .stat .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); margin-bottom: 10px; }
 .stat .v { font: 700 26px var(--font-b); font-feature-settings: "tnum" 1; }
@@ -428,3 +428,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .li.rank.top .rk { font-size: 22px; }
 .score-pill.low { color: var(--bad-ink); }
 .li.rank.top .score-pill { color: var(--ok-ink); }
+
+/* v1.6.5 — batas bawah nilai */
+.chip.sm { height: 22px; font-size: 11px; padding: 0 8px; gap: 4px; }
+.bawah-note { margin-top: 10px; padding: 8px 12px; border-radius: 12px; background: var(--bad-soft); color: var(--bad-ink); font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.tbl tr.row-bawah td { background: color-mix(in srgb, var(--bad-soft) 65%, transparent); }
+.tbl tr.row-bawah td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+.li.rank.top .score-pill.low { color: var(--bad-ink); }

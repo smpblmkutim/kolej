@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.4
+SMP Budi Luhur Mandiri · versi 1.6.5
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,27 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.5 — batas bawah nilai
+
+Admin dapat menentukan **batas bawah nilai** di **Pengaturan** (mis. **40**; kosongkan bila tidak dipakai). Siswa dengan nilai **di bawah** angka itu diberi tanda 🚩 merah:
+
+| Di mana | Tandanya |
+|---|---|
+| **Hasil → Ringkasan** | Kotak **"Di Bawah 40"** berisi jumlah siswa + tautan *Lihat siswa*. Kartu tertinggi/terendah ikut memberi label. |
+| **Hasil → Daftar Nilai** | Label merah **"Di bawah 40"** di tiap siswa + filter **"Di bawah 40"**. Di laptop baris tabel berwarna merah muda. |
+| **Detail hasil & layar hasil scan** | Catatan **"Nilai di bawah batas bawah 40"**. |
+| **Unduh Excel** | Kolom **Keterangan** = *DI BAWAH 40*, catatan batas di atas tabel, dan lembar tambahan **"Di Bawah 40"** berisi daftar siswanya. |
+| **Unduh PDF** | Baris siswa di bawah batas **berwarna merah** + kolom Keterangan + catatan batas. |
+
+Tampilan HP juga dirapikan: kotak angka di Ringkasan kini 2 kolom (tidak perlu digeser).
+
+**Memperbarui — backend dulu:**
+1. **Backend:** tempel `Kode.gs` baru → Simpan → **Terapkan → Kelola deployment → ✏️ Edit → Versi baru → Terapkan**. URL tetap sama.
+2. **Frontend:** ZIP → `git add .` → `git commit -m "Kolej 1.6.5"` → `git push`.
+3. Admin: **Pengaturan → Batas bawah nilai** → isi (mis. 40) → **Simpan**.
 
 ---
 
