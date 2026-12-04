@@ -58,7 +58,9 @@ function sesiFor(mapel, kelas, ujian) {
   return list.sort((a, b) => String(b.diubah || '').localeCompare(String(a.diubah || '')))[0] || null;
 }
 function curSesi() { const c = AppState.ctx; return c ? sesiFor(c.mapel, c.kelas) : null; }
-function kunciLengkap(s) { return s && s.kunci && s.kunci.length === s.n && /^[ABCD]+$/.test(s.kunci); }
+function kunciLengkap(s) { return s && s.kunci && s.kunci.length === s.n && /^[ABCD+]+$/.test(s.kunci); }
+const BONUS = '+';                                       // tanda soal bonus di kunci (semua siswa dianggap benar)
+const keyLbl = k => k === BONUS ? '★ Bonus' : k;
 function progressOf(sesi, kelas) {
   const list = AppState.maps.siswaByKelas[kelas] || [], h = (sesi && AppState.maps.hasil[sesi.id]) || {};
   const done = list.filter(s => h[s.nisn]).length;
@@ -505,15 +507,16 @@ registerPage('kunci', {
     if (D && sesi && D.base !== stamp) { D = null; Store.del(dkey); }
     if (!D) D = Object.assign(JSON.parse(JSON.stringify(base)), { base: stamp });
     const persist = () => Store.set(dkey, D);
-    const filled = () => D.kunci.slice(0, D.n).filter(x => /^[ABCD]$/.test(x)).length;
+    const filled = () => D.kunci.slice(0, D.n).filter(x => /^[ABCD+]$/.test(x)).length;
+    const nBonus = () => D.kunci.slice(0, D.n).filter(x => x === BONUS).length;
     const ro = !canTeach(c.mapel, c.kelas);
     function rowHtml(i) {
       const k = D.kunci[i] || '', miss = !k;
-      return `<div class="krow ${miss ? 'miss' : ''}" id="kq${i + 1}" data-i="${i}">
+      return `<div class="krow ${miss ? 'miss' : ''} ${k === BONUS ? 'bonus' : ''}" id="kq${i + 1}" data-i="${i}">
         <div class="no tnum">${String(i + 1).padStart(2, '0')}</div>
         ${miss ? '<span class="chip warn hide-mob" style="height:24px">Belum terisi</span>' : ''}
         ${D.mode === 'Manual' ? `<input class="input wbox tnum" inputmode="decimal" data-w="${i}" value="${esc(D.bobot[i] ?? '')}" placeholder="bobot" aria-label="Bobot soal ${i + 1}">` : ''}
-        <div class="opts">${'ABCD'.split('').map(o => `<button class="opt ${k === o ? 'on' : ''}" data-o="${o}" aria-label="Soal ${i + 1} ${o}">${o}</button>`).join('')}</div></div>`;
+        <div class="opts">${'ABCD'.split('').map(o => `<button class="opt ${k === o ? 'on' : ''}" data-o="${o}" aria-label="Soal ${i + 1} ${o}">${o}</button>`).join('')}<button class="opt opt-bonus ${k === BONUS ? 'on' : ''}" data-o="${BONUS}" aria-label="Soal ${i + 1} bonus (semua benar)" title="Bonus: semua siswa dianggap benar">${ic('star', 'sm')}</button></div></div>`;
     }
     function draw() {
       const f = filled(), ranges = [];
@@ -534,12 +537,12 @@ registerPage('kunci', {
           <div class="stepper"><button id="k-dec" aria-label="Kurangi">${ic('minus')}</button><input id="k-n" class="tnum" inputmode="numeric" value="${D.n}" aria-label="Jumlah soal"><button id="k-inc" aria-label="Tambah">${ic('plus')}</button></div></div>
         <div class="row between" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)"><div><b>KKM ${esc(mapelNama(c.mapel))}</b><div class="muted small">Berlaku untuk semua kelas mapel ini${(AppState.maps.mapel.get(c.mapel) || {}).kkm === '' ? ' · saat ini memakai KKM bawaan' : ''}</div></div>
           <div class="row" style="gap:6px"><input class="input tnum" id="k-kkm" inputmode="numeric" value="${kkmOf(c.mapel)}" style="width:72px;text-align:center;font-weight:700" aria-label="KKM"><button class="btn btn-soft btn-sm" id="k-kkm-save">${ic('save', 'sm')} <span>Atur</span></button></div></div></div>
-      <div class="card"><div class="row between"><div class="row">${ic('clipboard-list')}<b>Progres Pengisian</b></div><b class="tnum" style="color:${f === D.n ? 'var(--ok-ink)' : 'var(--accent-ink)'}">${f} dari ${D.n} soal terisi</b></div>
+      <div class="card"><div class="row between"><div class="row">${ic('clipboard-list')}<b>Progres Pengisian</b></div><b class="tnum" style="color:${f === D.n ? 'var(--ok-ink)' : 'var(--accent-ink)'}">${f} dari ${D.n} soal terisi${nBonus() ? ' · ★ ' + nBonus() + ' bonus' : ''}</b></div>
         <div class="progress ${f === D.n ? 'ok' : ''}" style="margin:10px 0 12px"><i style="width:${f / D.n * 100}%"></i></div>
         <div class="chips">${ranges.map(([a, b]) => `<button class="chip pick" data-go="${a}" style="height:36px">${a}–${b}${D.kunci.slice(a - 1, b).filter(Boolean).length < b - a + 1 ? ' <span style="color:var(--warn)">●</span>' : ''}</button>`).join('')}</div></div>
       </div><div>
       <div id="k-rows" style="margin-top:12px">${Array.from({ length: D.n }, (_, i) => rowHtml(i)).join('')}</div>
-      <div class="info" style="margin-top:14px">${ic('lightbulb')}<div><b>Tips</b><br>Ketuk huruf untuk mengisi kunci. Pastikan semua butir terisi sebelum memindai lembar siswa.</div></div>
+      <div class="info" style="margin-top:14px">${ic('lightbulb')}<div><b>Tips</b><br>Ketuk huruf untuk mengisi kunci. Pastikan semua butir terisi sebelum memindai lembar siswa.<br>Soal yang salah cetak/eror? Ketuk ${ic('star', 'sm')} <b>Bonus</b> — semua siswa dianggap benar di nomor itu (termasuk yang kosong). Hasil yang sudah di-scan bisa langsung dihitung ulang.</div></div>
       </div></div>
       <div class="sticky-act"><div class="row" style="gap:10px"><button class="btn btn-soft" id="k-copy" style="flex:1">${ic('copy')} <span>Salin Kelas Lain</span></button>
         <button class="btn btn-primary" id="k-save" style="flex:1.4" ${ro ? 'disabled' : ''}>${ic('save')} <span>Simpan Kunci</span></button></div></div>`;
@@ -547,7 +550,7 @@ registerPage('kunci', {
     }
     function refreshMeta() {                             // pembaruan ringan tanpa render ulang
       const f = filled(); const bar = $('.progress', el.querySelectorAll('.card')[1]);
-      el.querySelectorAll('.card')[1].querySelector('b.tnum').textContent = f + ' dari ' + D.n + ' soal terisi';
+      el.querySelectorAll('.card')[1].querySelector('b.tnum').textContent = f + ' dari ' + D.n + ' soal terisi' + (nBonus() ? ' · ★ ' + nBonus() + ' bonus' : '');
       bar.firstElementChild.style.width = (f / D.n * 100) + '%'; bar.classList.toggle('ok', f === D.n);
       const tw = $('#k-tw', el); if (tw) tw.textContent = fmt.num(D.bobot.slice(0, D.n).reduce((s, x) => s + (Number(x) || 0), 0), 2);
     }
@@ -557,7 +560,7 @@ registerPage('kunci', {
         const b = e.target.closest('.opt'); if (!b) return;
         const row = b.closest('.krow'), i = +row.dataset.i;
         D.kunci[i] = b.dataset.o; persist();
-        $$('.opt', row).forEach(x => x.classList.toggle('on', x === b));
+        $$('.opt', row).forEach(x => x.classList.toggle('on', x === b)); row.classList.toggle('bonus', b.dataset.o === BONUS);
         row.classList.remove('miss'); const ch = $('.chip.warn', row); if (ch) ch.remove();
         refreshMeta();
         const next = $('#kq' + (i + 2), el);
@@ -606,7 +609,7 @@ registerPage('kunci', {
         <textarea class="input mono" id="pt" placeholder="ABCDABCDAB…" style="min-height:140px"></textarea>
         <div class="muted small" id="pt-i" style="margin:6px 0 12px">0 huruf terbaca</div>
         <button class="btn btn-primary btn-block" id="pt-ok">Gunakan Kunci Ini</button>`);
-      const parse = () => ($('#pt', L.el).value.toUpperCase().replace(/\d+\s*[.)]?/g, ' ').match(/[ABCD]/g) || []).slice(0, 50);
+      const parse = () => ($('#pt', L.el).value.toUpperCase().replace(/BONUS/g, '+').replace(/\d+\s*[.)]?/g, ' ').match(/[ABCD+*]/g) || []).map(x => x === '*' ? BONUS : x).slice(0, 50);
       $('#pt', L.el).oninput = () => $('#pt-i', L.el).textContent = parse().length + ' huruf terbaca';
       $('#pt-ok', L.el).onclick = () => { const a = parse(); if (!a.length) return toast('Tidak ada huruf A–D yang terbaca.', 'warn'); D.kunci = a; D.n = a.length; persist(); L.close(); draw(); toast(a.length + ' kunci ditempel.'); };
     }
@@ -925,7 +928,7 @@ function showScanResult(R) {
   const leave = () => { unreg(); fp.remove(); };
   const draw = () => {
     const sc = R.score, kkm = kkmOf(sesi.mapel), ragu = [];
-    for (let i = 0; i < n; i++) if (R.jawaban[i] === '*') ragu.push(i + 1);
+    for (let i = 0; i < n; i++) if (R.jawaban[i] === '*' && sesi.kunci[i] !== BONUS) ragu.push(i + 1);
     const p = progressOf(sesi, AppState.ctx.kelas), next = SC.bebas ? (p.belum.length ? { nama: '', acak: 1 } : null) : p.belum.find(x => x.nisn !== SC.nisn);
     const canvas = document.createElement('canvas'); drawMarkedSheet(canvas, R.warpedImg, R.res, sesi.kunci);
     const img = canvas.toDataURL('image/jpeg', 0.8);
@@ -980,16 +983,17 @@ function answerMap(jawaban, kunci) {
     const no = String(i + 1).padStart(2, '0');
     if (i >= n) { cells += `<button class="x" disabled>${no}</button>`; continue; }
     const a = jawaban[i] || '-';
-    if (a === kunci[i]) { b++; cells += `<button class="b" data-q="${i + 1}">${no}${ic('check')}</button>`; }
+    if (kunci[i] === BONUS) { b++; cells += `<button class="b bonus" data-q="${i + 1}" title="Soal bonus">${no}${ic('star')}</button>`; }
+    else if (a === kunci[i]) { b++; cells += `<button class="b" data-q="${i + 1}">${no}${ic('check')}</button>`; }
     else if (a === '*') { r++; cells += `<button class="r" data-q="${i + 1}">${no}${ic('circle-help')}</button>`; }
     else if (a === '-') { k++; cells += `<button class="k" data-q="${i + 1}">${no}${ic('minus')}</button>`; }
     else { s++; cells += `<button class="s" data-q="${i + 1}">${no}${ic('x')}</button>`; }
   }
-  return `<div class="amap">${cells}</div><div class="legend"><span><i style="background:var(--accent-soft)"></i>Benar (${b})</span><span><i style="background:var(--bad-soft)"></i>Salah (${s})</span><span><i style="background:var(--warn-soft)"></i>Perlu cek (${r})</span><span><i style="background:var(--surface-3)"></i>Kosong (${k})</span></div>`;
+  return `<div class="amap">${cells}</div><div class="legend"><span><i style="background:var(--accent-soft)"></i>Benar (${b})</span><span><i style="background:var(--bad-soft)"></i>Salah (${s})</span><span><i style="background:var(--warn-soft)"></i>Perlu cek (${r})</span><span><i style="background:var(--surface-3)"></i>Kosong (${k})</span>${kunci.includes(BONUS) ? `<span><i style="background:var(--warn-soft)"></i>★ Bonus (${kunci.split(BONUS).length - 1})</span>` : ''}</div>`;
 }
 function editAnswer(q, jawaban, kunci, R, onSave) {
   const a = jawaban[q - 1] || '-', crop = R && R.warpedImg ? cropQuestion(R.warpedImg, R.res, q) : '';
-  const L = openLayer(`<div class="sh-h"><div class="grow"><h3>Soal No. ${q}</h3><p class="muted small">Terbaca: <b>${a === '*' ? 'tidak pasti' : a === '-' ? 'kosong' : a}</b> · Kunci: <b style="color:var(--ok-ink)">${kunci[q - 1]}</b></p></div><button class="btn-icon" data-close>${ic('x')}</button></div>
+  const L = openLayer(`<div class="sh-h"><div class="grow"><h3>Soal No. ${q}</h3><p class="muted small">Terbaca: <b>${a === '*' ? 'tidak pasti' : a === '-' ? 'kosong' : a}</b> · Kunci: <b style="color:var(--ok-ink)">${kunci[q - 1] === BONUS ? '★ Bonus (semua benar)' : kunci[q - 1]}</b></p></div><button class="btn-icon" data-close>${ic('x')}</button></div>
     ${crop ? `<img src="${crop}" style="width:100%;border-radius:12px;border:1px solid var(--border);margin-bottom:12px" alt="Potongan soal ${q}">` : ''}
     <p class="label-sm" style="margin-bottom:8px">Pilih jawaban siswa</p>
     <div class="row" style="gap:10px;justify-content:center">${'ABCD'.split('').map(o => `<button class="opt ${a === o ? 'on' : ''} ${kunci[q - 1] === o ? 'key' : ''}" data-o="${o}" style="width:56px;height:56px;font-size:18px">${o}</button>`).join('')}
@@ -1059,7 +1063,7 @@ function itemStats(rows) {
       const o = out[i] = out[i] || { q: i + 1, total: 0, benar: 0, salah: 0, kosong: 0, dist: { A: 0, B: 0, C: 0, D: 0 }, kunci: {} };
       const a = (r.j || '')[i] || '-', k = s.kunci[i];
       o.total++; o.kunci[k] = (o.kunci[k] || 0) + 1;
-      if (a === k) o.benar++; else if (a === '-' || a === '*') o.kosong++; else o.salah++;
+      if (a === k || k === BONUS) o.benar++; else if (a === '-' || a === '*') o.kosong++; else o.salah++;
       if (o.dist[a] !== undefined) o.dist[a]++;
     }
   });
@@ -1072,7 +1076,7 @@ function renderRingkasan(B, rows, f) {
   const byK = {}; rows.forEach(r => { (byK[r.kelas] = byK[r.kelas] || []).push(r.nilai); });
   const kelasAvg = Object.keys(byK).map(k => ({ k, nama: kelasNama(k), avg: byK[k].reduce((s, x) => s + x, 0) / byK[k].length, n: byK[k].length })).sort((a, b) => a.nama.localeCompare(b.nama, 'id', { numeric: true }));
   const items = f.mapel ? itemStats(rows) : [];
-  const worst = items.filter(o => o.salah > 0).sort((a, b) => b.ps - a.ps).slice(0, 10), best = items.filter(o => o.benar > 0).sort((a, b) => b.pb - a.pb).slice(0, 10);
+  const worst = items.filter(o => o.salah > 0).sort((a, b) => b.ps - a.ps).slice(0, 10), best = items.filter(o => o.benar > 0 && o.key !== BONUS).sort((a, b) => b.pb - a.pb).slice(0, 10);
   const maxBar = 100;
   // peringkat: tertinggi & terendah (maks. 3 masing-masing, tidak tumpang tindih)
   const urut = rows.slice().sort((a, b) => b.nilai - a.nilai || a.nama.localeCompare(b.nama, 'id'));
@@ -1108,13 +1112,13 @@ function renderRingkasan(B, rows, f) {
   const gc = $('#go-cek', B); if (gc) gc.onclick = () => Store.set('hStatus', 'cek');
   const gb = $('#go-bawah', B); if (gb) gb.onclick = () => Store.set('hStatus', 'bawah');
 }
-const hbar = (o, cls) => `<div class="hbar ${cls}" data-q="${o.q}"><div class="top"><span class="q">No. ${String(o.q).padStart(2, '0')}</span><span class="muted">kunci ${o.key}</span><span class="pct">${fmt.num(cls === 'bad' ? o.ps : o.pb, 0)}% <span class="muted" style="font-weight:400">(${cls === 'bad' ? o.salah : o.benar} siswa)</span></span></div><div class="bar"><i style="width:${cls === 'bad' ? o.ps : o.pb}%"></i></div></div>`;
+const hbar = (o, cls) => `<div class="hbar ${cls}" data-q="${o.q}"><div class="top"><span class="q">No. ${String(o.q).padStart(2, '0')}</span><span class="muted">kunci ${keyLbl(o.key)}</span><span class="pct">${fmt.num(cls === 'bad' ? o.ps : o.pb, 0)}% <span class="muted" style="font-weight:400">(${cls === 'bad' ? o.salah : o.benar} siswa)</span></span></div><div class="bar"><i style="width:${cls === 'bad' ? o.ps : o.pb}%"></i></div></div>`;
 const tableHtml = (h, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${h.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => '<tr>' + r.map(v => `<td class="${typeof v === 'number' || /^[\d.,%]+$/.test(v) ? 'n' : ''}">${esc(v)}</td>`).join('') + '</tr>').join('')}</tbody></table></div>`;
-const itemTable = list => tableHtml(['No', 'Kunci', '% Benar', '% Salah', 'Kosong', 'A', 'B', 'C', 'D'], list.map(o => [o.q, o.key, fmt.num(o.pb, 0) + '%', fmt.num(o.ps, 0) + '%', o.kosong, o.dist.A, o.dist.B, o.dist.C, o.dist.D]));
+const itemTable = list => tableHtml(['No', 'Kunci', '% Benar', '% Salah', 'Kosong', 'A', 'B', 'C', 'D'], list.map(o => [o.q, keyLbl(o.key), fmt.num(o.pb, 0) + '%', fmt.num(o.ps, 0) + '%', o.kosong, o.dist.A, o.dist.B, o.dist.C, o.dist.D]));
 function itemDetail(o, rows) {
   if (!o) return;
   const max = Math.max(1, ...Object.values(o.dist), o.kosong);
-  openLayer(`<div class="sh-h"><div class="grow"><h3>Detail Soal No. ${o.q}</h3><p class="muted small">${o.total} siswa ter-scan · kunci <b style="color:var(--ok-ink)">${o.key}</b></p></div><button class="btn-icon" data-close>${ic('x')}</button></div>
+  openLayer(`<div class="sh-h"><div class="grow"><h3>Detail Soal No. ${o.q}</h3><p class="muted small">${o.total} siswa ter-scan · kunci <b style="color:var(--ok-ink)">${keyLbl(o.key)}</b></p></div><button class="btn-icon" data-close>${ic('x')}</button></div>
     <div class="grid2" style="margin-bottom:12px"><div class="stat"><div class="muted small">% Benar</div><div class="v" style="color:var(--ok-ink)">${fmt.num(o.pb, 0)}%</div></div><div class="stat"><div class="muted small">% Salah</div><div class="v" style="color:var(--bad-ink)">${fmt.num(o.ps, 0)}%</div></div></div>
     <p class="label-sm" style="margin-bottom:6px">Sebaran pilihan</p>
     ${['A', 'B', 'C', 'D'].map(k => `<div class="hbar ${k === o.key ? 'good' : ''}" style="cursor:default"><div class="top"><span class="q" style="${k === o.key ? 'background:var(--ok);color:#fff' : ''}">${k}</span>${k === o.key ? '<span class="chip ok" style="height:22px">Kunci</span>' : ''}<span class="pct">${o.dist[k]} siswa</span></div><div class="bar"><i style="width:${o.dist[k] / max * 100}%;background:${k === o.key ? 'var(--ok)' : 'var(--primary)'}"></i></div></div>`).join('')}
@@ -1254,7 +1258,7 @@ function exportMenu(rows, f) {
     }
     const it = itemStats(rows);
     return { title: 'Analisis Butir Soal', cols: ['No Soal', 'Kunci', 'Jumlah Siswa', 'Benar', 'Salah', 'Kosong', '% Benar', '% Salah', 'A', 'B', 'C', 'D'],
-      rows: it.map(o => [o.q, o.key, o.total, o.benar, o.salah, o.kosong, Math.round(o.pb * 10) / 10, Math.round(o.ps * 10) / 10, o.dist.A, o.dist.B, o.dist.C, o.dist.D]) };
+      rows: it.map(o => [o.q, o.key === BONUS ? 'BONUS' : o.key, o.total, o.benar, o.salah, o.kosong, Math.round(o.pb * 10) / 10, Math.round(o.ps * 10) / 10, o.dist.A, o.dist.B, o.dist.C, o.dist.D]) };
   };
   const fname = t => (t + ' ' + label).replace(/[\\/:*?"<>|·]/g, '').replace(/\s+/g, ' ').trim();
   $$('[data-x]', L.el).forEach(b => b.onclick = () => withBtn(b, async () => {

@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.5
+SMP Budi Luhur Mandiri · versi 1.6.6
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,33 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.6 — soal bonus (semua benar)
+
+Bila ada soal yang **salah cetak/eror**, soal itu bisa dijadikan **soal bonus**: semua siswa dianggap **benar** di nomor itu — termasuk yang menjawab salah, ganda, atau kosong.
+
+**Cara memakai:**
+1. Buka **Kunci** → di baris soal yang eror, ketuk tombol **★** (paling kanan, setelah A B C D). Baris berubah kuning dan progres menampilkan *"★ 2 bonus"*.
+2. Ketuk **Simpan Kunci**. Bila sudah ada hasil scan, pilih **Simpan & Hitung Ulang Semua** — nilai seluruh siswa langsung diperbarui tanpa scan ulang.
+3. Untuk membatalkan, ketuk huruf kunci yang benar di nomor itu lalu simpan lagi.
+
+**Tempel teks** juga mengenali bonus: tulis `BONUS` atau `*`, mis. `1.A 2.B 3.BONUS 4.D`.
+
+| Di mana | Tampilannya |
+|---|---|
+| **Peta jawaban (detail hasil)** | Nomor bonus berwarna kuning dengan ★, keterangan *"★ Bonus (2)"* |
+| **Layar hasil scan** | Soal bonus tidak masuk daftar *perlu dicek* |
+| **Unduh Analisis Butir** | Kolom kunci berisi **BONUS** |
+
+Minimal satu soal tetap harus punya kunci A–D (tidak bisa semuanya bonus).
+
+**Perbaikan:** penanda *"sudah di-scan"* kadang hilang sesaat bila kunci disimpan lalu langsung memindai — kini tidak lagi.
+
+**Memperbarui — backend dulu** (penting: server lama belum mengenal soal bonus):
+1. **Backend:** tempel `Kode.gs` baru → Simpan → **Terapkan → Kelola deployment → ✏️ Edit → Versi baru → Terapkan**. URL tetap sama.
+2. **Frontend:** ZIP → `git add .` → `git commit -m "Kolej 1.6.6"` → `git push`.
 
 ---
 

@@ -158,17 +158,17 @@ const Outbox = {
         // kelompokkan: simpanan berurutan (bukan foto) dikirim bersama, maks. 20 per panggilan
         const group = [items[0]];
         if (!NO_BATCH[items[0].action] && !this.noBatch) for (let i = 1; i < items.length && group.length < 20 && !NO_BATCH[items[i].action]; i++) group.push(items[i]);
-        const wantBoot = group.some(x => x.master);
+        const wantBoot = group.some(x => x.master) || needBoot || !!lastBoot;   // data terbaru diminta lagi agar tidak tertimpa data lama
         let results;
         if (group.length === 1) {
-          const it = group[0], res = await api(it.action, it.data, { reqId: it.id, tries: 2, timeout: 90000, boot: it.master });
-          if (res.boot) lastBoot = res.boot;
+          const it = group[0], res = await api(it.action, it.data, { reqId: it.id, tries: 2, timeout: 90000, boot: wantBoot });
+          if (res.success) lastBoot = res.boot || null;
           results = [res];
         } else {
           const res = await api('tulis', { items: group.map(it => ({ action: it.action, data: it.data, reqId: it.id })) }, { tries: 2, timeout: 120000, boot: wantBoot });
           if (!res.success && /Aksi tidak dikenal/.test(res.message || '')) { this.noBatch = true; continue; }   // server lama → kirim satu per satu
           if (!res.success) results = group.map(() => Object.assign({}, res, { network: res.data && res.data.code === 'AUTH' ? false : true }));   // gagal seluruhnya → coba lagi nanti
-          else { results = res.data.results; if (res.boot) lastBoot = res.boot; }
+          else { results = res.data.results; lastBoot = res.boot || null; }
         }
         let stop = false;
         for (let i = 0; i < group.length; i++) {

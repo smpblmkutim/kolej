@@ -497,7 +497,7 @@
     for (let i = 0; i < n; i++) {
       const a = jawaban.charAt(i) || '-', k = kunci.charAt(i), bw = w ? (w[i] || 0) : 100 / n;
       total += bw;
-      if (a === k) { benar++; skor += bw; }
+      if (a === k || k === '+') { benar++; skor += bw; }          // '+' = soal BONUS: semua dianggap benar
       else if (a === '-') kosong++;
       else if (a === '*') { ragu++; kosong++; }
       else salah++;

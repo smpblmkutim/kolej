@@ -333,6 +333,7 @@ function drawMarkedSheet(canvas, warpedImg, res, kunci) {
   for (let q = 1; q <= n; q++) {
     const a = res.jawaban[q - 1], k = 'ABCD'.indexOf(kunci[q - 1]), bx = byQ[q]; if (!bx) continue;
     const ring = (b, col, dash) => { g.setLineDash(dash ? [6, 5] : []); g.strokeStyle = col; g.beginPath(); g.arc(b.x, b.y, half + 5, 0, 7); g.stroke(); };
+    if (kunci[q - 1] === '+') { if ('ABCD'.indexOf(a) > -1) ring(bx['ABCD'.indexOf(a)], '#16A34A'); continue; }   // soal bonus
     if (a === '*') { g.setLineDash([]); g.strokeStyle = '#F59E0B'; g.strokeRect(bx[0].x - half - 7, bx[0].y - half - 7, bx[3].x - bx[0].x + 2 * half + 14, 2 * half + 14); }
     else if ('ABCD'.indexOf(a) === k) ring(bx[k], '#16A34A');
     else {

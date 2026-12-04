@@ -435,3 +435,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .tbl tr.row-bawah td { background: color-mix(in srgb, var(--bad-soft) 65%, transparent); }
 .tbl tr.row-bawah td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
 .li.rank.top .score-pill.low { color: var(--bad-ink); }
+
+/* v1.6.6 — soal bonus */
+.opt-bonus { background: var(--warn-soft); color: var(--warn-ink); display: grid; place-items: center; }
+.opt-bonus.on { background: #F59E0B; color: #fff; }
+.krow.bonus { border-color: #F59E0B; background: color-mix(in srgb, var(--warn-soft) 45%, var(--surface)); }
+.krow.bonus .opt:not(.opt-bonus) { opacity: .45; }
+.amap .b.bonus { background: var(--warn-soft); } .amap .b.bonus svg { color: var(--warn-ink); }
+@media (max-width: 420px) {
+  .krow .opt { width: 40px; height: 40px; } .krow .opt-bonus { width: 34px; }
+  .krow .opts { gap: 5px; } .krow .no { width: 38px; height: 40px; } .krow .wbox { width: 54px; }
+}
