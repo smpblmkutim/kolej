@@ -1,6 +1,6 @@
 # Panduan Instalasi Kolej — Koreksi Lembar Jawaban
 
-SMP Budi Luhur Mandiri · versi 1.6.6
+SMP Budi Luhur Mandiri · versi 1.6.7
 
 Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 
@@ -10,6 +10,24 @@ Kolej terdiri dari **dua bagian** yang dipasang terpisah:
 | **Frontend** | isi ZIP `kolej-frontend.zip` | GitHub Pages (HTTPS, wajib untuk kamera) |
 
 Urutannya: **backend dulu** (untuk mendapat URL `/exec`), lalu isi URL itu ke frontend, lalu unggah frontend.
+
+---
+
+## Yang baru di versi 1.6.7 — login lebih cepat & pilih nama tanpa mengetik
+
+**Pilih nama guru:** kolom *Nama Guru* sekarang berupa tombol. Ketuk di mana saja (termasuk panah ▾) → muncul daftar nama guru dari bawah layar → ketuk nama Anda. Tidak perlu mengetik, keyboard tidak muncul. Nama yang sedang dipilih ditandai ✓, dan tombol **kembali** di HP menutup daftar.
+
+**Login lebih cepat:**
+- Begitu nama dipilih, server langsung **menyiapkan data guru itu** selagi password diketik — saat **Masuk** diketuk, server tinggal memeriksa password.
+- Data layar disimpan di cache server per guru dan otomatis diperbarui bila ada perubahan data (tidak pernah basi).
+- Tabel **Hasil** yang sudah ribuan baris tidak lagi dibaca seluruhnya saat login — hanya 6 kolom yang dibutuhkan.
+- Bila server masih "bangun" (belum dipakai beberapa lama), muncul tulisan *"Menyiapkan data Anda, mohon tunggu…"*.
+
+Hasil uji di simulator (600 siswa, 6.000 hasil scan): login berulang **±750 ms → ±90 ms** waktu kerja server. Catatan jujur: pembukaan pertama setelah server lama tidak dipakai tetap butuh beberapa detik — itu waktu Google menyalakan server, di luar kendali aplikasi; pemanasan saat memilih nama membantu menutupinya.
+
+**Memperbarui — backend dulu:**
+1. **Backend:** tempel `Kode.gs` baru → Simpan → **Terapkan → Kelola deployment → ✏️ Edit → Versi baru → Terapkan**. URL tetap sama.
+2. **Frontend:** ZIP → `git add .` → `git commit -m "Kolej 1.6.7"` → `git push`.
 
 ---
 

@@ -239,8 +239,7 @@ function renderLogin() {
           <div class="row between" style="margin-bottom:18px"><div><h2>Selamat Datang, Guru!</h2><p class="muted">Masuk untuk memulai pemindaian nilai siswa</p></div>
             <span class="stat" style="padding:10px;border:0;background:var(--primary-soft);color:var(--primary)">${ic('scan')}</span></div>
           <div class="field"><label>Nama Guru</label>
-            <div class="combo"><div class="input-wrap">${ic('search')}<input class="input" id="lg-cari" placeholder="Pilih nama Anda" autocomplete="off" readonly><span class="trail btn-icon">${ic('chevron-down')}</span></div>
-            <div class="combo-list" id="lg-list" hidden></div></div></div>
+            <button type="button" class="picker" id="lg-cari" aria-haspopup="listbox"><span class="pk-av" id="lg-av">${ic('circle-user')}</span><span class="pk-txt" id="lg-nama">Pilih nama Anda</span><span class="pk-chev">${ic('chevron-down')}</span></button></div>
         </div>
         <div id="lg-admin" hidden>
           <div class="row" style="margin-bottom:18px;gap:12px"><span class="stat" style="padding:10px;border:0;background:var(--primary-soft);color:var(--primary)">${ic('shield-check')}</span><div><h2>Masuk sebagai Admin</h2><p class="muted">Operator ujian / kurikulum</p></div></div>
@@ -258,35 +257,53 @@ function renderLogin() {
     </div>
   </div>`;
   let mode = 'guru', chosen = (pub.guru || []).find(g => g.id === last) || null;
-  const cari = $('#lg-cari'), list = $('#lg-list');
-  if (chosen) cari.value = chosen.nama;
-  const showList = () => {
-    const q = cari.value.toLowerCase(), guru = (AppState.pub || pub).guru || [];
-    const items = guru.filter(g => !q || g.nama.toLowerCase().includes(q) || (chosen && chosen.nama === cari.value));
-    list.innerHTML = items.length ? items.map(g => `<button type="button" data-id="${esc(g.id)}"><span class="avatar sm">${esc(fmt.initials(g.nama))}</span>${esc(g.nama)}</button>`).join('')
-      : `<div class="muted" style="padding:12px">${guru.length ? 'Nama tidak ditemukan.' : 'Memuat daftar guru…'}</div>`;
-    list.hidden = false;
+  // v1.6.7: nama guru dipilih dari daftar (tanpa mengetik) — lembar bawah, tombol kembali HP menutupnya
+  const cari = $('#lg-cari'); let picker = null;
+  const showChosen = () => {
+    cari.classList.toggle('on', !!chosen);
+    $('#lg-nama').textContent = chosen ? chosen.nama : 'Pilih nama Anda';
+    $('#lg-av').innerHTML = chosen ? esc(fmt.initials(chosen.nama)) : ic('circle-user');
   };
-  cari.addEventListener('focus', () => { cari.readOnly = false; if (chosen) cari.select(); showList(); });
-  cari.addEventListener('input', () => { chosen = null; showList(); });
-  list.addEventListener('mousedown', e => e.preventDefault());
-  list.addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (!b) return; chosen = ((AppState.pub || pub).guru || []).find(g => g.id === b.dataset.id); cari.value = chosen.nama; list.hidden = true; cari.blur(); $('#lg-pass').focus(); });
-  cari.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 120));
+  const fillList = () => {
+    if (!picker) return;
+    const guru = (AppState.pub || pub).guru || [], L = $('#lg-list', picker.el);
+    $('#lg-count', picker.el).textContent = guru.length ? guru.length + ' guru' : '';
+    L.innerHTML = guru.length ? guru.map(g => `<button type="button" role="option" class="${chosen && chosen.id === g.id ? 'on' : ''}" data-id="${esc(g.id)}"><span class="avatar sm">${esc(fmt.initials(g.nama))}</span><span class="grow">${esc(g.nama)}</span>${chosen && chosen.id === g.id ? ic('circle-check') : ''}</button>`).join('')
+      : `<div class="empty" style="padding:28px 8px"><span class="spin"></span><p>Memuat daftar guru…</p></div>`;
+  };
+  const openPicker = () => {
+    cari.classList.add('open');
+    picker = openLayer(`<div class="sh-h"><div class="grow"><h3>Pilih Nama Guru</h3><p class="muted small" id="lg-count"></p></div><button class="btn-icon" data-close aria-label="Tutup">${ic('x')}</button></div>
+      <div class="pick-list" id="lg-list" role="listbox"></div>`, { onClose: () => { picker = null; cari.classList.remove('open'); } });
+    fillList();
+    const on = $('#lg-list button.on', picker.el); if (on) on.scrollIntoView({ block: 'center' });
+    $('#lg-list', picker.el).addEventListener('click', e => {
+      const b = e.target.closest('button[data-id]'); if (!b) return;
+      chosen = ((AppState.pub || pub).guru || []).find(g => g.id === b.dataset.id); showChosen(); picker.close();
+      $('#lg-err').textContent = ''; warmUpServer('guru', chosen.id); setTimeout(() => $('#lg-pass').focus(), 60);
+    });
+  };
+  cari.onclick = openPicker;
+  showChosen();
+  if (chosen) warmUpServer('guru', chosen.id);                    // server disiapkan selagi password diketik
   $('#lg-eye').onclick = () => { const p = $('#lg-pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#lg-eye').innerHTML = ic(p.type === 'password' ? 'eye-off' : 'eye'); };
   $('#lg-theme').onclick = () => { const d = document.documentElement.dataset.theme === 'dark'; setMode(d ? 'terang' : 'gelap'); $('#lg-theme').innerHTML = ic(d ? 'sun' : 'moon'); };
   $('#lg-switch').onclick = () => {
     mode = mode === 'guru' ? 'admin' : 'guru';
     $('#lg-guru').hidden = mode !== 'guru'; $('#lg-admin').hidden = mode !== 'admin';
     $('#lg-switch').innerHTML = mode === 'guru' ? ic('shield-check') + ' <span>Masuk sebagai Admin</span>' : ic('arrow-left') + ' <span>Kembali ke login Guru</span>';
-    $('#lg-err').textContent = ''; (mode === 'admin' ? $('#lg-user') : cari).focus();
+    $('#lg-err').textContent = ''; if (mode === 'admin') $('#lg-user').focus();
   };
   $('#lg-lupa').onclick = e => { e.preventDefault(); confirmDlg({ title: 'Lupa password?', text: 'Hubungi Admin (operator ujian/kurikulum) untuk mereset password Anda. Setelah direset, Anda wajib menggantinya saat masuk.', ok: 'Mengerti', cancel: false, icon: 'circle-help', tone: 'info' }); };
+  $('#lg-pass').addEventListener('focus', () => { if (mode === 'guru' && chosen) warmUpServer('guru', chosen.id); });
   const submit = () => withBtn($('#lg-btn'), async () => {
     const pass = $('#lg-pass').value, err = $('#lg-err');
     err.innerHTML = '';
     if (mode === 'guru' && !chosen) { err.innerHTML = ic('circle-x', 'sm') + ' Pilih nama Anda terlebih dahulu.'; return; }
     if (!pass) { err.innerHTML = ic('circle-x', 'sm') + ' Password wajib diisi.'; return; }
+    const slow = setTimeout(() => { err.innerHTML = '<span class="muted">' + ic('clock', 'sm') + ' Menyiapkan data Anda, mohon tunggu…</span>'; }, 3500);
     const res = await api('login', mode === 'guru' ? { mode, id: chosen.id, password: pass } : { mode, username: $('#lg-user').value, password: pass }, { noAuthPrompt: true });
+    clearTimeout(slow); err.innerHTML = '';
     if (!res.success) { err.innerHTML = ic('circle-x', 'sm') + ' ' + esc(res.message); $('#lg-pass').select(); return; }
     Store.set('remember', $('#lg-ingat').checked);
     if (mode === 'guru' && $('#lg-ingat').checked) Store.set('lastGuru', chosen.id);
@@ -300,7 +317,8 @@ function renderLogin() {
     if (!res.success) { if (!(pub.guru || []).length) $('#lg-err').innerHTML = ic('wifi-off', 'sm') + ' ' + esc(res.message); return; }
     AppState.pub = res.data; Store.set('pub', res.data); applyBrand(res.data.warna, res.data.aksen);
     const sc = $('#lg-school'); if (sc) sc.textContent = res.data.sekolah;
-    if (!list.hidden) showList();
+    if (chosen) chosen = (res.data.guru || []).find(g => g.id === chosen.id) || null;
+    showChosen(); fillList();
   });
 }
 

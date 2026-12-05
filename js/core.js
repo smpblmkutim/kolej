@@ -92,11 +92,12 @@ async function apiRun(action, data, opt, isRead) {
   return res;
 }
 function waitOnline(ms) { return new Promise(r => { if (navigator.onLine !== false) return r(); const t = setTimeout(done, ms); function done() { clearTimeout(t); removeEventListener('online', done); r(); } addEventListener('online', done); }); }
-function warmUpServer(scope) {
-  const k = 'warm_' + scope, last = Number(sessionStorage.getItem(k) || 0);
-  if (Date.now() - last < 240000) return;
+function warmUpServer(scope, id) {
+  const k = 'warm_' + scope + (id || ''), last = Number(sessionStorage.getItem(k) || 0);
+  if (Date.now() - last < (id ? 90000 : 240000)) return;
   sessionStorage.setItem(k, Date.now());
-  fetch(GAS_URL + '?w=' + scope + '&t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).catch(() => { });
+  // id guru → server ikut menyiapkan data guru itu, jadi tombol Masuk tinggal memeriksa password
+  fetch(GAS_URL + '?w=' + scope + (id ? '&id=' + encodeURIComponent(id) : '') + '&t=' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).catch(() => { });
 }
 
 /** SWR: tampilkan cache seketika, segarkan di latar. render(data, fromCache) hanya saat berubah. */

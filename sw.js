@@ -4,7 +4,7 @@
    • API Google Apps Script & POST tidak pernah di-cache → data selalu ke server
    • Update berversi: naikkan VERSION dengan  python3 tools/bump_version.py . 1.0.2
    ========================================================================== */
-const VERSION = 'kolej-v1.6.6';          // ← NAIKKAN setiap kali file frontend berubah
+const VERSION = 'kolej-v1.6.7';          // ← NAIKKAN setiap kali file frontend berubah
 const SPA = true;                        // routing pakai #/halaman
 const OFFLINE_PAGE = 'offline.html';
 
@@ -13,17 +13,17 @@ const SHELL = [
   'index.html',
   'manifest.webmanifest',
   'offline.html',
-  'pwa.js?v=1.6.6',
-  'css/style.css?v=1.6.6',
-  'js/config.js?v=1.6.6',
-  'js/icons.js?v=1.6.6',
-  'js/core.js?v=1.6.6',
-  'js/omr.js?v=1.6.6',
-  'js/scanner.js?v=1.6.6',
-  'js/app.js?v=1.6.6',
-  'js/template.js?v=1.6.6',
-  'js/admin.js?v=1.6.6',
-  'js/scan-worker.js?v=1.6.6',
+  'pwa.js?v=1.6.7',
+  'css/style.css?v=1.6.7',
+  'js/config.js?v=1.6.7',
+  'js/icons.js?v=1.6.7',
+  'js/core.js?v=1.6.7',
+  'js/omr.js?v=1.6.7',
+  'js/scanner.js?v=1.6.7',
+  'js/app.js?v=1.6.7',
+  'js/template.js?v=1.6.7',
+  'js/admin.js?v=1.6.7',
+  'js/scan-worker.js?v=1.6.7',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/maskable-512.png',
